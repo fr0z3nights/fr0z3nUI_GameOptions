@@ -1,11 +1,13 @@
 ﻿
 ## Delve entry notification
 
+Active-delve API data and scenario widgets count as a delve only while actually inside an instance. Outdoor Aqir events do not trigger delve-entry notifications, arm the delve-exit cooldown, or activate delve-based Zygor hiding. Explicit outdoor-map Dundun reminders remain supported.
+
 The detected `Delve Tier N Entered` message is independent of the auto-entry cooldown and prints once per world entry inside a delve instance. Detection checks at most once per second until tier data is available, rather than stopping after a short startup window. If tier data remains unavailable for 30 seconds inside, a single diagnostic is printed and checks continue. The selected entrance tier is not used as a substitute for the detected tier.
 
 ## XAura
 
-The Macro tab's **XAura** toggle maintains `FGO XAura`. It defaults to on per character; a saved off preference is respected. Disabling cancels pending updates without deleting or changing the macro. New macros use character slots.
+The Macro tab's **XAura** toggle maintains `FGO XAura` with fixed icon `4726195` and `FGO XAction` with fixed icon `773178`, including existing macros. It defaults to on per character; a saved off preference is respected. Disabling cancels pending updates without deleting or changing either macro. New macros use character slots.
 
 Add numeric spell IDs to the ordered `ns.MacroAuraIDs` list in `fUI_GOMacroAuraDB.lua`, with names as comments. Earlier entries have priority. The database includes the 13 supplied costume IDs; Trick (24753) is excluded because it cannot be cancelled. Runtime logic stays in `fUI_GOMacro.lua`.
 
@@ -16,9 +18,21 @@ On enable, world entry, or player aura changes, match readable beneficial auras 
 /dejunk destroy
 ```
 
-Only one matching aura is selected. After cancellation, another active listed aura can replace it. If no listed aura is active, leave the existing macro unchanged. When creating a missing macro without a match, write only `/dejunk destroy`.
+Only one matching aura is selected. After cancellation, another active listed aura can replace it. If no listed aura is active, preserve the existing macro text while correcting its icon if needed. When creating a missing `FGO XAura` macro without a match, write only `/dejunk destroy`.
 
-Updates are coalesced and deferred during combat, then rescan after combat. Secret/unreadable aura data is skipped. Macro presses remain manual, and WoW's aura-cancellation restrictions apply. `/dejunk destroy` invokes the installed Dejunk addon's configured destruction behavior; XAura does not choose which items Dejunk destroys.
+`FGO XAction` uses the same detected aura in its third line:
+
+```text
+/cancelaura Goblin Glider
+/cancelaura Fishing For Attention
+/cancelaura Wight Costume
+/dejunk destroy
+/click ExtraActionButton1
+```
+
+Goblin Glider and Fishing For Attention remain fixed lines, independent of the aura database. Without a match, existing macro text is preserved; a missing XAction macro is created with the fixed lines, `/dejunk destroy`, and the extra-action click, omitting only the dynamic cancellation. Both macros update from the same scan and use the same toggle.
+
+Updates are coalesced and deferred during combat, then rescan after combat. Before scanning, check WoW's aura-secrecy state and each aura index when those APIs are available. Restricted access leaves both macros unchanged, prints one notice per deferral period, and keeps an update pending; restriction changes, player aura changes, world entry, or combat ending trigger another attempt. Secret/unreadable aura fields returned by an allowed lookup are still skipped. Macro presses remain manual, and WoW's aura-cancellation restrictions apply. `/dejunk destroy` invokes the installed Dejunk addon's configured destruction behavior; XAura does not choose which items Dejunk destroys.
 
 ## Teleport equipment and GearMatic
 

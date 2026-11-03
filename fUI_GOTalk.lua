@@ -766,7 +766,11 @@ function ns.Talk.TryAutocompleteQuest(event)
             end
         end
     end
-    C_Timer.After(0, Apply)
+    if event == "QUEST_COMPLETE" then
+        Apply()
+    else
+        C_Timer.After(0, Apply)
+    end
     return true
 end
 
@@ -864,6 +868,22 @@ function ns.Talk.TryAutoSelect(isRetry)
             end
         elseif hold == "alt" then
             if not altDown then
+                return false
+            end
+        elseif type(hold) == "table" and #hold > 0 then
+            local held = false
+            for _, key in ipairs(hold) do
+                if key == "ctrl" then
+                    held = held or ctrlDown
+                elseif key == "alt" then
+                    held = held or altDown
+                else
+                    Debug("Match ignored (invalid hold; expected ctrl, alt, or false): "
+                        .. tostring(npcID) .. ":" .. tostring(optionID))
+                    return false
+                end
+            end
+            if not held then
                 return false
             end
         else

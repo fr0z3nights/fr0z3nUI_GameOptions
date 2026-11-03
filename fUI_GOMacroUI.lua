@@ -286,7 +286,7 @@ local function BuildMacrosPanel(parent)
         UpdateXAuraVisual()
     end)
     SetButtonTooltip(btnXAura, function()
-        return "XAura\n\nMaintain 'FGO XAura' with one detected listed aura and /dejunk destroy.\nNo match leaves an existing macro unchanged. Combat defers updates.\nDisabling leaves the macro intact.\n\nCurrent: " ..
+        return "XAura\n\nMaintain 'FGO XAura' and 'FGO XAction' with the same detected listed aura and /dejunk destroy.\nXAction also cancels Goblin Glider and Fishing For Attention, then clicks ExtraActionButton1.\nNo match preserves existing macro text. Combat defers updates.\nDisabling leaves both macros intact.\n\nCurrent: " ..
             (M.XAura_IsEnabled() and "ON" or "OFF")
     end)
     UpdateXAuraVisual()
@@ -1538,10 +1538,13 @@ local function BuildMacrosPanel(parent)
             local rightAreaX = leftPad + areaW + groupGap
 
             local hsButtons = { btnHSHearth, btnHS06, btnHS07, btnHS11, btnHS12, btnHS78, btnHSDelve }
-            local utilButtons = { btnInstanceIO, btnInstanceReset, btnRez, btnRezCombat, btnScriptErrors, btnGuildCloak, btnDalaranRing, btnTimeless, btnXAura }
+            local utilButtons = { btnInstanceIO, btnInstanceReset, btnRez, btnRezCombat, btnScriptErrors, btnGuildCloak, btnDalaranRing, btnTimeless }
 
             local h1 = PlaceGridInArea(hsButtons, leftAreaX, areaW, yCursor)
             local h2 = PlaceGridInArea(utilButtons, rightAreaX, areaW, yCursor)
+            btnXAura:ClearAllPoints()
+            btnXAura:SetPoint("TOP", btnHSDelve, "BOTTOM", 0, -halfGap)
+            h1 = h1 + BTN_H + halfGap
             yCursor = yCursor + math.max(h1, h2)
 
             -- Footer macro creation buttons aligned under the two button columns.

@@ -13,18 +13,24 @@ local SetZone, NPC, MAP = H.SetZone, H.NPC, H.MAP
 local TalkCacheSeen, GetCharacterCacheKey = H.TalkCacheSeen, H.GetCharacterCacheKey
 local GetViewGossipState = H.GetViewGossipState
 
+
 SetZone("Dread Wastes, Pandaria")
+
 
     t = NPC("Kik'tik", {63501,})
     t[40933] = { text = "I need to travel somewhere.", }
 
-    t = NPC("Flowing Pandaren Spirit", {68462,})
-    t[41935] = { text = "Another challenge?", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Prepare yourself!" }, within = 3, }, }
+	t = NPC("Flowing Pandaren Spirit", {68462,})
+	t.__meta.PetBattle = true
+	t[41935] = { text = "Another challenge?", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Prepare yourself!" }, within = 3, }, }
 
-    t = NPC("Wastewalker Shu", {66739,})
-    t[41822] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Prepare yourself!" }, within = 3, }, }
+	t = NPC("Wastewalker Shu", {66739,})
+	t.__meta.PetBattle = true
+	t[41822] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Prepare yourself!" }, within = 3, }, }
+
 
 SetZone("Jade Forest, Pandaria")
+
 
     t = NPC("Ancient Statue", {212182,212183,212184,212186,})
     t[39082] = { text = "<Create a sketch of the statue piece.>", }
@@ -38,8 +44,9 @@ SetZone("Jade Forest, Pandaria")
     t = NPC("Grower Miao", {66980,})
     t[40742] = { text = "Train me in Herbalism.", }
 
-    t = NPC("Hyuna", {66730,})
-    t[41814] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's do it!" }, within = 3, }, }
+	t = NPC("Hyuna", {66730,})
+	t.__meta.PetBattle = true
+	t[41814] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's do it!" }, within = 3, }, }
 
     t = NPC("Kofa the Swift", {66219,})
     t[40610] = { text = "What do you currently have for sale?", }
@@ -72,25 +79,33 @@ SetZone("Jade Forest, Pandaria")
     t = NPC("Ut-Nam", {56737,})
     t[41373] = { text = "Show me where I can fly.", }
 
-    t = NPC("Whispering Pandaren Spirit", {68464,})
-    t[41953] = { text = "Another challenge?", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Prepare yourself!" }, within = 3, }, }
+	t = NPC("Whispering Pandaren Spirit", {68464,})
+	t.__meta.PetBattle = true
+	t[41953] = { text = "Another challenge?", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Prepare yourself!" }, within = 3, }, }
+
 
 SetZone("Krasarang Wilds, Pandaria")
+
 
     t = NPC("Cranfur the Noodler", {62872,})
     t[33557] = { prio = -5, text = "Vendor", prSel = "Opening Vendor, Shift+Click NPC to bind Hearth", }
     t[33558] = { prio = -9, text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, noAuto = true }
 
-    t = NPC("Mo'ruk", {66733,})
-    t[41816] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Come at me!" }, within = 3, }, }
+	t = NPC("Mo'ruk", {66733,})
+	t.__meta.PetBattle = true
+	t[41816] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Come at me!" }, within = 3, }, }
+
 
 SetZone("Kun-Lai Summit, Pandaria")
 
-    t = NPC("Anthea", {176655,})
-    t[52501] = { text = "Let's rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "let's rumble", }, within = 3, }, }
 
-    t = NPC("Courageous Yon", {66738,})
-    t[41820] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "You don't stand a chance!" }, within = 3, }, }
+	t = NPC("Anthea", {176655,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
+	t[52501] = { text = "Let's rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "let's rumble", }, within = 3, }, }
+
+	t = NPC("Courageous Yon", {66738,})
+	t.__meta.PetBattle = true
+	t[41820] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "You don't stand a chance!" }, within = 3, }, }
 
     t = NPC("Elder Shiao", {63535,})
     t.__meta.stopIfQuestTurnIn = { 30515, }                                                               -- Waits for Quest Hand-Ins (First NPCID Only)
@@ -112,25 +127,35 @@ SetZone("Kun-Lai Summit, Pandaria")
     t = NPC("Master Lao", {61651,})
     t[40512] = { text = "Please, sit and make yourself comfortable.", manual = true, }
 
+	t = NPC("Mayor Bramblestaff", { 59073, })
+	t.__meta.autocompleteQuest = {{30457,90623},}														--	Completes Quest, Tuple: {QuestID,{QuestID,ItemID}}
+
     t = NPC("Puli the Even Handed <Innkeeper>", {62871,})
     t[37168] = { text = "Let me browse your goods.", }
 
-    t = NPC("Thundering Pandaren Spirit", {68465,})
-    t[41955] = { text = "Another challenge?", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "prepare yourself" }, within = 3, }, }
+	t = NPC("Thundering Pandaren Spirit", {68465,})
+	t.__meta.PetBattle = true
+	t[41955] = { text = "Another challenge?", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "prepare yourself" }, within = 3, }, }
+
 
 SetZone("Townlong Steppes, Pandaria")
 
-    t = NPC("Burning Pandaren Spirit", {68463,})
-    t[41951] = { text = "Another challenge?", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "prepare yourself" }, within = 3, }, }
+
+	t = NPC("Burning Pandaren Spirit", {68463,})
+	t.__meta.PetBattle = true
+	t[41951] = { text = "Another challenge?", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "prepare yourself" }, within = 3, }, }
 
     t = NPC("Kali the Night Watcher", { 62874, })
     t[37168] = { prio = -6, text = "Vendor", prSel = "Opening Vendor, Shift+Click NPC to bind Hearth", }
     t[37167] = { prio = -9, text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, noAuto = true }
 
-    t = NPC("Seeker Zusshi", {66918,})
-    t[41155] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "You don't stand a chance!" }, within = 3, }, }
+	t = NPC("Seeker Zusshi", {66918,})
+	t.__meta.PetBattle = true
+	t[41155] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "You don't stand a chance!" }, within = 3, }, }
+
 
 SetZone("Timeless Isle, Pandaria")
+
 
     t = NPC("Mistweaver Ku", {73306,})
     t[41556] = { text = "What can I buy with timeless coins?", }
@@ -138,17 +163,23 @@ SetZone("Timeless Isle, Pandaria")
     t = NPC("Nostwin", {237817,})
     t[131914] = { text = "Let me browse your goods.", }
 
+
 SetZone("Vale of Eternal Blossoms, Pandaria")
 
-    t = NPC("Aki the Chosen", {66741,})
-    t[41824] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "You're going down!" }, within = 3, }, }
+
+	t = NPC("Aki the Chosen", {66741,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
+	t[41824] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "You're going down!" }, within = 3, }, }
+
 
 SetZone("Valley of the Four Winds, Pandaria")
 
-    t = NPC("Farmer Nishi", {66734,})
-    t[41818] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble!" }, within = 3, }, }
 
-    t = NPC("Mr. Pleeb", {66734,})
+	t = NPC("Farmer Nishi", {66734,})
+	t.__meta.PetBattle = true
+	t[41818] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble!" }, within = 3, }, }
+
+    t = NPC("Mr. Pleeb", {65124,})
     t[34404] = { text = "Train Skinning", }
 
     t = NPC("Steven Walker", {59320,})
@@ -158,6 +189,3 @@ SetZone("Valley of the Four Winds, Pandaria")
     local VIEW_GOSSIP_STATE = GetCharacterCacheKey("NPC55143")
     t[40607] = { prio = 09, text = "Train Engineering", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2" }
     t[40608] = { prio = 09, text = "Open Vendor", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
-
-
-

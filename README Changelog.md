@@ -9,6 +9,66 @@ Format: 	 (TOC `## Version`)
 
 Discipline: bump TOC `## Version` on every behavior/UI change (sanity check stays meaningful).
 
+## 2026.10.29
+# 03
+- Files: `fUI_GOMacro.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- XAura: remove the redundant aura-access-restricted chat notice; macros remain unchanged and updates still retry when aura data becomes readable.
+
+# 02
+- Files: `fUI_GOTalk.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Talk: try configured reward selection immediately on `QUEST_COMPLETE` before deferring to retries, improving the chance to win a selection race with other addons. Reward-data retries remain unchanged.
+
+# 01
+- Files: `fUI_GOMacro.lua`, `README Macros.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- XAura: check aura secrecy before calling the restricted aura lookup, preventing instance taint errors. Preserve both macros while access is restricted, print one deferral notice, and retry on addon restriction changes as well as existing aura/world/combat events.
+
+## 2026.10.26
+# 03
+- Files: `fUI_GOTalkUP.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Valeera: explicitly print "Curio not found" with the slot, saved entry ID, and saved name (when known) if the old entry is unavailable and no replacement can be resolved, even with debug disabled.
+
+# 02
+- Files: `fUI_GOTalkUP.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Valeera: always print automatic saved-curio ID replacements, including the old ID, new ID, and curio name, even with debug disabled.
+
+# 01
+- Files: `fUI_GOTalkUP.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Valeera: share trait/spell-name resolution between profile saving, panel labels, and missing-ID repair; use the selected slot's tooltip when saving if needed. Do not use rank-dependent descriptions as new curio names. Debug now distinguishes anonymous UI frames from curio names and lists saved/available curio names and IDs. Warn when names cannot be saved or a profile cannot fully load, and keep the window open on a missing match. Existing IDs are still retained while available; this does not select highest ranks.
+
+## 2026.10.25
+# 03
+- Files: `fUI_GOTalk05.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Talk: Mr. Pleeb's NPC ID corrected from 66734 (Farmer Nishi's) to 65124, so his block no longer overwrites Nishi's `PetBattle` flag.
+
+# 02
+- Files: `fUI_GOSwitchDelve.lua`, `fUI_GOTalkHelp.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Talk/Zygor: `t.__meta.PetBattle` hiding now has its own hide/restore state and ignores `/fgo zghon`/`zghoff`, which again only control delve/pet-battle auto-hide.
+
+# 01
+- Files: `fUI_GOSwitchDelve.lua`, `fUI_GOTalkHelp.lua`, `fUI_GOTalk05.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Talk/Zygor: new per-NPC flag `t.__meta.PetBattle = true`. Targeting or talking to that NPC hides Zygor once (like `/fgo zghide`) and shows Rematch's minimized window if it isn't already open, leaving Rematch's load-team popup alone. Zygor comes back after the NPC is deselected and any pet battle ends. Aki the Chosen uses it, replacing the unused `zclick` key.
+
+## 2026.10.24
+# 01
+- Files: `fUI_GOTalk.lua`, `fUI_GOTalkEV.lua`, `fUI_GOTalkHelp.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Talk: `hold` accepts a list such as `{ "alt", "ctrl" }`, so either key can trigger an option. Delve-o-Bot 7001's Midnight Delve now auto-selects with Alt or Ctrl; its duplicate `t[140192]` line had made the Alt rule unreachable.
+
+## 2026.10.22
+# 01
+- Files: `fUI_GOSwitchDelve.lua`, `README Macros.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Delves: require an actual instance before accepting active-delve API data or delve scenario widgets. Outdoor Aqir events no longer trigger delve-entry notifications, arm exit cooldowns, or hide Zygor as a delve. Preserve explicit outdoor-map Dundun reminders.
+
+## 2026.10.21
+# 03
+- Files: `fUI_GOMacroUI.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Macro UI: move XAura directly below HS Delve instead of the utility column, removing its overlap with Drink.
+# 02
+- Files: `fUI_GOMacro.lua`, `fUI_GOMacroUI.lua`, `README Macros.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- XAura: also maintain `FGO XAction` with icon 773178 and the same detected aura. Keep Goblin Glider and Fishing For Attention cancellations fixed, followed by the dynamic cancellation, `/dejunk destroy`, and `/click ExtraActionButton1`. Share combat deferral and no-match text preservation; disabling leaves both macros intact.
+# 01
+- Files: `fUI_GOMacro.lua`, `README Macros.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- XAura: use fixed icon 4726195 for new and existing macros, including icon-only updates when no listed aura is active. Preserve existing macro text without an aura match and verify the written icon.
+
 ## 2026.10.20
 # 10
 - Files: `fUI_GOSwitchDelve.lua`, `fr0z3nUI_GameOptions.toc`, `README Macros.md`, `README Changelog.md`

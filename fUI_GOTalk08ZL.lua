@@ -19,7 +19,9 @@ local SetZone, NPC, MAP = H.SetZone, H.NPC, H.MAP
 local TalkCacheSeen, GetCharacterCacheKey = H.TalkCacheSeen, H.GetCharacterCacheKey
 local GetViewGossipState = H.GetViewGossipState
 
+
 SetZone("Dazar'alor, Zandalar")
+
 
 	t = NPC("Brillin the Beauty <Innkeeper>", { 122690, })
 	t[ 47954] = { text = "Vendor.", prSel = "Opening Vendor, Shift+Click to bypass for Hearth", }
@@ -83,12 +85,16 @@ SetZone("Dazar'alor, Zandalar")
 	t[ 50266] = { prio = 09, text = "Leatherworking", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2" }
 	t[ 50267] = { prio = 09, text = "Vendor.", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
 
+
 SetZone("Nazmir, Zandalar")
+
 
 	t = MAP("Dungeon: The Underrot", {1042,})
 	t[49426] = { text = "Exit", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "are you sure" }, within = 3, } }
 
+
 SetZone("Voldun, Zandalar")
+
 
 	t = MAP("Dungeon: Temple of Sethraliss", 1043)
 	t[48126] = { text = "We will restore you!", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "are you sure" }, within = 3, } }
@@ -96,7 +102,9 @@ SetZone("Voldun, Zandalar")
 	t = MAP("Dungeon: Kings Rest", 1004)
 	t[48892] = { text = "I'd like the spirits to guide me.", }
 
+
 SetZone("Zuldazar, Zandalar")
+
 
 	t = MAP("RAID: Battle of Dazar'alor", {1358,1357,1352,1364,})
 	t[52078] = { text = "We're ready. Lead on!", manual = true, xpop = { which = "GOSSIP_CONFIRM", containsAll = { "are you sure" }, within = 3, } }

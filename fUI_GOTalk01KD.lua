@@ -28,7 +28,28 @@ SetZone("Ashenvale, Kalimdor")
 	t[48134] = { text = "HOLD SHIFT TO BIND HEARTHSTONE MANUALLY", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Analynn", {66136,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[40737] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's do it" }, within = 3, }, close = true,}
+
+
+SetZone("Darkshore, Kalimdor")
+
+
+	t = NPC("Zidormi", {141489,})
+	t[49022] = { text = "Can you show me what Darkshore was like before the battle?" }
+	t[49024] = { text = "Can you return me to the present time?" }
+
+
+SetZone("Desolace, Kalimdor")
+
+
+	t = NPC("Dessina <Innkeeper>", {43872,})
+	t[00000] = { text = "Let me browse your goods.", prio = -5 }
+	t[35453] = { text = "HOLD SHIFT TO BIND HEARTHSTONE MANUALLY", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
+
+	t = NPC("Merda Stronghoof", {66372,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
+	t[41022] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 3, }, close = true,}
 
 
 SetZone("Durotar, Kalimdor")
@@ -53,26 +74,8 @@ SetZone("Durotar, Kalimdor")
 	t[ 53882] = { text = "We need explorers for an expedition to the Dragon Isles. Will you join us?", }
 
 	t = NPC("Zunta", {66126,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41403] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 3, }, close = true,}
-
-
-SetZone("Darkshore, Kalimdor")
-
-
-	t = NPC("Zidormi", {141489,})
-	t[49022] = { text = "Can you show me what Darkshore was like before the battle?" }
-	t[49024] = { text = "Can you return me to the present time?" }
-
-
-SetZone("Desolace, Kalimdor")
-
-
-	t = NPC("Dessina <Innkeeper>", {43872,})
-	t[00000] = { text = "Let me browse your goods.", prio = -5 }
-	t[35453] = { text = "HOLD SHIFT TO BIND HEARTHSTONE MANUALLY", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
-
-	t = NPC("Merda Stronghoof", {66372,})
-	t[41022] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 3, }, close = true,}
 
 
 SetZone("Dustwallow Marsh, Kalimdor")
@@ -83,6 +86,7 @@ SetZone("Dustwallow Marsh, Kalimdor")
 	t[ 35877] = { text = "HOLD SHIFT TO BIND HEARTHSTONE MANUALLY", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Grazzle the Great", {66436,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41246] = { text = "Let's rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Bring it on" }, within = 3, }, close = true,}
 
 
@@ -94,6 +98,7 @@ SetZone("Felwood, Kalimdor")
 	t[37167] = { text = "HOLD SHIFT TO BIND HEARTHSTONE MANUALLY", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Zoltan", {66442,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41250] = { text = "Let's rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's do it" }, within = 3, }, close = true,}
 
 
@@ -111,6 +116,7 @@ SetZone("Feralas, Kalimdor")
 	t[38509] = { text = "Show me where I can fly." }
 
 	t = NPC("Traitor Gluk", {66352,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41017] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Come at me" }, within = 3, }, close = true,}
 
 
@@ -118,6 +124,7 @@ SetZone("Moonglade, Kalimdor")
 
 
 	t = NPC("Elena Flutterfly", {66412,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41258] = { text = "Let's rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 3, }, close = true,}
 
 
@@ -129,9 +136,11 @@ SetZone("Northern Barrens, Kalimdor")
 	t[ 28265] = { text = "HOLD SHIFT TO BIND HEARTHSTONE MANUALLY", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Crysa", {115286,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[47298] = { text = "Think you can take me in a pet battle? Let's fight!", xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble!" }, within = 3, }, }
 
 	t = NPC("Dagra the Fierce", {66135,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41182] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 3, }, close = true,}
 
 
@@ -210,6 +219,7 @@ SetZone("Southern Barrens, Kalimdor")
 	t[28147] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Kela Grimtotem", {66422,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41260] = { text = "Let's Rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's do it" }, within = 3, }, close = true,}
 
 
@@ -221,6 +231,7 @@ SetZone("Stonetalon Mountains, Kalimdor")
 	t[38924] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Zonya the Sadist", {66137,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[40812] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Bring it on" }, within = 3, }, close = true,}
 
 
@@ -248,6 +259,7 @@ SetZone("Thousand Needles, Kalimdor")
 	t[38547] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Kela Grimtotem", {66452,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41248] = { text = "Let's Rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 3, }, close = true,}
 
 
@@ -266,6 +278,7 @@ SetZone("Winterspring, Kalimdor")
 	t[39132] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Zoltan", {66466,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41411] = { text = "Let's rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's do it" }, within = 3, }, close = true,}
 
 

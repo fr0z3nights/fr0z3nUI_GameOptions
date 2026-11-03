@@ -120,27 +120,19 @@ do
         return false
     end
 
-    local function IsInDelve()
-        local mapID = GetCurrentDelveMapID()
-        if mapID ~= nil then
-            return true, mapID
+    local function IsInInstanceNow()
+        if type(IsInInstance) ~= "function" then
+            return false
         end
-
-        if C_DelvesUI and type(C_DelvesUI.HasActiveDelve) == "function" then
-            local ok, active = pcall(C_DelvesUI.HasActiveDelve)
-            if ok and active == true then
-                return true, "delve-instance"
-            end
-        end
-
-        if HasDelveScenarioWidget() then
-            return true, "delve-instance"
-        end
-
-        return false, nil
+        local ok, inInstance = pcall(IsInInstance)
+        return ok and inInstance == true
     end
 
     local function HasActiveDelveInstance()
+        -- Outdoor events can expose delve scenario widgets or active-delve data.
+        if not IsInInstanceNow() then
+            return false
+        end
         if C_DelvesUI and type(C_DelvesUI.HasActiveDelve) == "function" then
             local ok, active = pcall(C_DelvesUI.HasActiveDelve)
             if ok and active == true then
@@ -148,6 +140,17 @@ do
             end
         end
         return HasDelveScenarioWidget()
+    end
+
+    local function IsInDelve()
+        local mapID = GetCurrentDelveMapID()
+        if mapID ~= nil then
+            return true, mapID
+        end
+        if HasActiveDelveInstance() then
+            return true, "delve-instance"
+        end
+        return false, nil
     end
 
     local function IsInPetBattle()
@@ -167,11 +170,7 @@ do
         if GetCurrentDelveMapID() == nil then
             return false
         end
-        if type(IsInInstance) ~= "function" then
-            return false
-        end
-        local ok, inInstance = pcall(IsInInstance)
-        return ok and inInstance == true
+        return IsInInstanceNow()
     end
 
     local delveExitPopupHooked = false
@@ -1558,16 +1557,98 @@ do
     -- Mirrors Zygor's own dungeon behavior: hide once on entry, never re-hide while inside
     -- (so the user can reopen it), and on exit re-show only if we were the ones who hid it.
     local zygorDelveViewerHidden = false
+    local zygorHiddenForPetBattleNpc = false
+    local zygorPetBattleNpcGUID = nil
+    local zygorPetBattleNpcInactiveSince = nil
     local zygorAutoHideEnabled = true
     local zygorContextActive = false
     local zygorContextInactiveSince = nil
     local ZYGOR_EXIT_GRACE_SEC = 1.0
+
+    -- Talk rules opt in with t.__meta.PetBattle = true (first NPC ID of an NPC(...) block).
+    local PET_BATTLE_NPC_UNITS = { "target", "npc" }
+    local function GetPetBattleNpcGUID()
+        local rules = ns and ns.db and ns.db.rules
+        if type(rules) ~= "table" or not UnitGUID then
+            return nil
+        end
+        for _, unit in ipairs(PET_BATTLE_NPC_UNITS) do
+            local ok, guid = pcall(UnitGUID, unit)
+            if ok and type(guid) == "string" and not (issecretvalue and issecretvalue(guid)) then
+                local unitType, _, _, _, _, npcID = strsplit("-", guid)
+                if unitType == "Creature" or unitType == "Vehicle" then
+                    npcID = tonumber(npcID)
+                    local npcTable = npcID and (rules[npcID] or rules[tostring(npcID)])
+                    local meta = type(npcTable) == "table" and rawget(npcTable, "__meta")
+                    if type(meta) == "table" and meta.PetBattle == true then
+                        return guid
+                    end
+                end
+            end
+        end
+        return nil
+    end
+
+    -- Show Rematch's minimized window without touching its own target popup.
+    local function ShowRematchMiniWindow()
+        local rematch = rawget(_G, "Rematch")
+        local rFrame = type(rematch) == "table" and rematch.frame
+        if not (rFrame and type(rFrame.IsVisible) == "function" and type(rFrame.Configure) == "function") then
+            return
+        end
+        if InCombatLockdown and InCombatLockdown() then
+            return
+        end
+        if rematch.journal and type(rematch.journal.IsActive) == "function" and rematch.journal:IsActive() then
+            return
+        end
+        if rFrame:IsVisible() then
+            return
+        end
+        local ok, err = pcall(function()
+            rFrame:Show()
+            rFrame:Configure("0-minimized")
+        end)
+        if not ok then
+            print("|cff00ccff[FGO]|r Could not show Rematch mini window: " .. tostring(err))
+        end
+    end
+
     local function UpdateZygorDelveViewer()
+        local petBattleNpcGUID = GetPetBattleNpcGUID()
+        local newPetBattleNpc = petBattleNpcGUID ~= nil and petBattleNpcGUID ~= zygorPetBattleNpcGUID
+        zygorPetBattleNpcGUID = petBattleNpcGUID
+        if newPetBattleNpc then
+            ShowRematchMiniWindow()
+        end
+
         local zygor = rawget(_G, "ZGV")
         local profile = zygor and zygor.db and zygor.db.profile
         local frame = zygor and zygor.Frame
         if type(profile) ~= "table" or not (frame and type(zygor.ToggleFrame) == "function") then
             return
+        end
+
+        -- PetBattle NPC hiding is independent of /fgo zghon/zghoff.
+        if petBattleNpcGUID or IsInPetBattle() then
+            zygorPetBattleNpcInactiveSince = nil
+            -- Hide once per newly selected PetBattle NPC so the user can still reopen Zygor.
+            if newPetBattleNpc and frame.IsVisible and frame:IsVisible() then
+                zygor:ToggleFrame()
+                zygorHiddenForPetBattleNpc = true
+            end
+        elseif zygorHiddenForPetBattleNpc then
+            local now = (type(GetTime) == "function" and GetTime()) or 0
+            zygorPetBattleNpcInactiveSince = zygorPetBattleNpcInactiveSince or now
+            -- Leave it hidden while the delve auto-hide context is still holding it.
+            if (now - zygorPetBattleNpcInactiveSince) >= ZYGOR_EXIT_GRACE_SEC
+                and not (zygorAutoHideEnabled and zygorContextActive) then
+                zygorHiddenForPetBattleNpc = false
+                zygorPetBattleNpcInactiveSince = nil
+                if frame.IsVisible and not frame:IsVisible() then
+                    zygor:ToggleFrame()
+                end
+            end
         end
 
         if not zygorAutoHideEnabled then
@@ -1772,4 +1853,3 @@ do
         delveTierManualDebug = true
     end
 end
-

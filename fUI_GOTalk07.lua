@@ -20,13 +20,16 @@ local GetViewGossipState = H.GetViewGossipState
 
 SetZone("Startup, Broken Isles")
 
+
 	t = NPC("Recruiter Lee", {107934,})
 	t.__meta.stopIfQuestAvailable = { 42782, }											-- First NPCID, Stops Gossip until quest is accepted
 	t.__meta.stopIfQuestTurnIn = { 40519, }												-- First NPCID, Stops Gossip until quest is accepted
 	t.__meta.autocompleteQuest = { 40519, }												-- First NPCID, Completes Quest
 	t[ 47484] = { text = "I've heard this tale before... <Skip>", xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Are you sure" }, within = 3, } }                                   -- To Be Prepared (42782) Recruiter Lee (107934)
 
+
 SetZone("Dalaran, Broken Isles")
+
 
 	t = NPC("Archmage Khadgar", { 90417, })
 	t.__meta.stopIfQuestAvailable = { 43341,45727, }                                  -- Quest Accept before Gossip (First NPCID)
@@ -54,7 +57,9 @@ SetZone("Dalaran, Broken Isles")
 	t[ 37158] = { text = "Open Vendor.", prSel = "Opening Vendor, Shift+Click NPC to bind Hearth", }
 	t[ 37157] = { text = "Make this inn your home.", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
+
 SetZone("Highmountain, Broken Isles")
+
 
 	t = MAP("Dungeon: Neltharion's Lair", { 1472, })
    	t[49796] = { text = "I am ready." }

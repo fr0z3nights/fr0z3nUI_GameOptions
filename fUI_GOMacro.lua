@@ -2034,7 +2034,6 @@ RegisterTeleportMacro("Timeless", "FGO TP Timeless", "timelessEnabled", "Timeles
 })
 ns.Macros.GetMacroPerCharSetting = GetMacroPerCharSetting
 do
-    local macroName = "FGO XAura"
     local timer
     local pending = false
 
@@ -2046,27 +2045,72 @@ do
         return not (type(issecretvalue) == "function" and issecretvalue(value))
     end
 
+    local function DeferRestrictedUpdate()
+        pending = true
+    end
+
+    local function UpdateAuraMacro(macroName, macroIcon, body, preserveBody)
+        local existingIndex = GetMacroIndexByName(macroName) or 0
+        local existingIcon, existingBody
+        if existingIndex > 0 then
+            local _
+            _, existingIcon, existingBody = GetMacroInfo(existingIndex)
+            if preserveBody then
+                if existingIcon == macroIcon then return end
+                body = existingBody
+            end
+        end
+
+        if existingIndex > 0 and existingIcon ~= macroIcon then
+            if type(EditMacro) ~= "function" or not pcall(EditMacro, existingIndex, nil, macroIcon) then
+                Print("XAura: could not update icon for '" .. macroName .. "'; check macro API errors.")
+                return
+            end
+        end
+
+        local result = CreateOrUpdateNamedMacro_NoOptional(macroName, body, true, macroIcon)
+        if not result then
+            Print("XAura: could not create/update '" .. macroName .. "'. Check macro slots and macro API errors.")
+            return
+        end
+        local index = GetMacroIndexByName(macroName)
+        local _, writtenIcon, writtenBody = GetMacroInfo(index)
+        if writtenIcon ~= macroIcon or (writtenBody or ""):gsub("%s+$", "") ~= body then
+            Print("XAura: macro verification failed; check '" .. macroName .. "' before use.")
+        elseif result == "created" then
+            Print("Created macro '" .. macroName .. "'.")
+        end
+    end
+
     local function Update()
         timer = nil
         if not IsEnabled() then pending = false; return end
         if InCombat() then return end
         pending = false
 
-        local body = "/dejunk destroy"
         local ids = ns.MacroAuraIDs
         if type(ids) ~= "table" then
-            Print("XAura: aura database unavailable; macro left unchanged.")
+            Print("XAura: aura database unavailable; macros left unchanged.")
             return
         end
         local matchedName
         if #ids > 0 then
             if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then
-                Print("XAura: aura API unavailable; macro left unchanged.")
+                Print("XAura: aura API unavailable; macros left unchanged.")
+                return
+            end
+            if C_Secrets and type(C_Secrets.ShouldAurasBeSecret) == "function" and C_Secrets.ShouldAurasBeSecret() then
+                DeferRestrictedUpdate()
                 return
             end
             local active = {}
             local index = 1
             while true do
+                if C_Secrets and type(C_Secrets.ShouldUnitAuraIndexBeSecret) == "function"
+                    and C_Secrets.ShouldUnitAuraIndexBeSecret("player", index, "HELPFUL") then
+                    DeferRestrictedUpdate()
+                    return
+                end
                 local aura = C_UnitAuras.GetAuraDataByIndex("player", index, "HELPFUL")
                 if not aura then break end
                 local id, name = aura.spellId, aura.name
@@ -2077,7 +2121,7 @@ do
             end
             for _, id in ipairs(ids) do
                 if type(id) ~= "number" or id <= 0 or id % 1 ~= 0 then
-                    Print("XAura: invalid spell ID in aura database; macro left unchanged.")
+                    Print("XAura: invalid spell ID in aura database; macros left unchanged.")
                     return
                 end
                 if active[id] then
@@ -2086,28 +2130,19 @@ do
                 end
             end
         end
+        local cancelLine = ""
         if matchedName then
             if matchedName == "" or matchedName:find("[\r\n]") then
-                Print("XAura: invalid aura name; macro left unchanged.")
+                Print("XAura: invalid aura name; macros left unchanged.")
                 return
             end
-            body = "/cancelaura " .. matchedName .. "\n/dejunk destroy"
-        elseif (GetMacroIndexByName(macroName) or 0) > 0 then
-            return
+            cancelLine = "/cancelaura " .. matchedName .. "\n"
         end
 
-        local result = CreateOrUpdateNamedMacro_NoOptional(macroName, body, true, GetDefaultMacroIcon())
-        if not result then
-            Print("XAura: could not create/update '" .. macroName .. "'. Check macro slots and macro API errors.")
-            return
-        end
-        local index = GetMacroIndexByName(macroName)
-        local _, _, writtenBody = GetMacroInfo(index)
-        if (writtenBody or ""):gsub("%s+$", "") ~= body then
-            Print("XAura: macro verification failed; check '" .. macroName .. "' before use.")
-        elseif result == "created" then
-            Print("Created macro '" .. macroName .. "'.")
-        end
+        UpdateAuraMacro("FGO XAura", 4726195, cancelLine .. "/dejunk destroy", not matchedName)
+        UpdateAuraMacro("FGO XAction", 773178,
+            "/cancelaura Goblin Glider\n/cancelaura Fishing For Attention\n" ..
+            cancelLine .. "/dejunk destroy\n/click ExtraActionButton1", not matchedName)
     end
 
     local function CancelUpdate()
@@ -2135,6 +2170,9 @@ do
     frame:RegisterEvent("PLAYER_LEAVING_WORLD")
     frame:RegisterUnitEvent("UNIT_AURA", "player")
     frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    if C_Secrets and type(C_Secrets.ShouldAurasBeSecret) == "function" then
+        frame:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+    end
     frame:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_LEAVING_WORLD" then
             CancelUpdate()

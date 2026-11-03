@@ -19,7 +19,9 @@ local SetZone, NPC, MAP = H.SetZone, H.NPC, H.MAP
 local TalkCacheSeen, GetCharacterCacheKey = H.TalkCacheSeen, H.GetCharacterCacheKey
 local GetViewGossipState = H.GetViewGossipState
 
+
 SetZone("Boralus, Kul Tiras")
+
 
 	t = NPC("7th Legion Magus", {137066,})
 	t[48276] = { text = "The local authority has given us permission" }
@@ -99,7 +101,9 @@ SetZone("Boralus, Kul Tiras")
 	t[48279] = { text = "Let me browse your goods", prSel = "Opening Vendor, Shift+Click to bypass for Hearth", }
 	t[48278] = { text = "Make this inn your home.", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
+
 SetZone("Nazjatar, Kul Tiras")
+
 
 	t = MAP("RAID: Eternal Palace, The", {1520,})
 	t[51027] = { text = "Start", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "start the encounter" }, within = 3, } }

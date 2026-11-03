@@ -4983,8 +4983,8 @@ SlashCmdList["FROZENGAMEOPTIONS"] = function(msg)
                 return
             end
             if dest == "delve" then
-                PrintHSMessage(230850, "Yay! Off To A Midnight Delve", "Ride to a Delve in %d mins")
-                Print("Shift Click Delve-o-Bot for elsewhere")
+                PrintHSMessage(230850, "Yay! Off To A Midnight Labyrinth (Normal)", "Ride to a Delve in %d mins")
+                Print("Midnight Delve (Alt/Ctrl) or Elsewhere (Shift)")
                 return
             end
             if dest == "arcantina" then

@@ -79,6 +79,7 @@ SetZone("Burning Steppes, Eastern Kingdoms")
 	t[138705] = { prio = 10, text = "Let's get started. <Skip>", when = function() return TalkCacheSeen(INTRO_SEEN) end }
 
 	t = NPC("Durin Darkhammer", {66520,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41779] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Bring it on" }, within = 2, }, close = true,}
 
 	t = NPC("Kudran Wildhammer", 248250)
@@ -89,6 +90,7 @@ SetZone("Deadwind Pass, Eastern Kingdoms")
 
 
 	t = NPC("Lydia Accoste", {66522,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41781] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Come at me" }, within = 2, }, close = true,}
 
 
@@ -96,6 +98,7 @@ SetZone("Dun Morogh, Eastern Kingdoms")
 
 
 	t = NPC("Environeer Bert", 124617)
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[47861] = { text = "Think you can take me in a pet battle? Let's fight!", xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble!" }, within = 3, }, }
 
 
@@ -107,6 +110,7 @@ SetZone("Duskwood, Eastern Kingdoms")
 	t[28158] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Eric Davidson", {65655,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41186] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Come at me" }, within = 2, }, close = true,}
 
 
@@ -118,6 +122,7 @@ SetZone("Eastern Plaguelands, Eastern Kingdoms")
 	t[31193] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Deiza Plaguehorn", {66512,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41415] = { text = "Let's rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "You don't stand a chance" }, within = 2, }, close = true,}
 
 
@@ -129,6 +134,7 @@ SetZone("Elwynn Forest, Eastern Kingdoms")
 	t[28605] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Julia Stevens", {64330,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[40127] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 3, }, close = true,}
 
 
@@ -155,6 +161,7 @@ SetZone("Hinterlands, Eastern Kingdoms")
 	t[28267] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("David Kosse", {66478,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41413] = { text = "Let's rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Bring it on" }, within = 2, }, close = true,}
 
 
@@ -173,6 +180,7 @@ SetZone("Redridge Mountains, Eastern Kingdoms")
 	t[50736] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Lindsay", {65651,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41184] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 3, }, close = true,}
 
 
@@ -188,6 +196,7 @@ SetZone("Searing Gorge, Eastern Kingdoms")
 	t[37167] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Koras Darkhammer", {66515,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41417] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Prepare yourself" }, within = 2, }, close = true,}
 
 
@@ -255,6 +264,7 @@ SetZone("Stranglethorn, Eastern Kingdoms")  -- Northern / Cape of
 
 
 	t = NPC("Bill Buckler", {65656,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41216] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Prepare yourself" }, within = 2, }, close = true,}
 
 	t = NPC("Livingston Marshal <Innkeeper>", {44019,})
@@ -266,6 +276,7 @@ SetZone("Stranglethorn, Eastern Kingdoms")  -- Northern / Cape of
 	t[125215] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Steven Lisbane", {63194,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[39601] = { text = "Let's rumble!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 2, }, close = true,}
 
 
@@ -281,6 +292,7 @@ SetZone("Swamp of Sorrows, Eastern Kingdoms")
 	t[37167] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Everessa", {66518,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41777] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's do it" }, within = 2, }, close = true,}
 
 
@@ -311,6 +323,7 @@ SetZone("Westfall, Eastern Kingdoms")
 	t[28158] = { text = "Hearth", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Old MacDonald", {65648,})
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[41437] = { text = "Think you can take me in a pet battle? Let's fight!", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Let's rumble" }, within = 3, }, close = true,}
 
 	t = NPC("Thor", 523)

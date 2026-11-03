@@ -132,7 +132,11 @@ end
 -- Metadata-only NPCs need no gossip option entries. For quest turn-ins:
 -- t.__meta.autocompleteQuest = { {43341, 68415}, {43342, 0}, 43343 }
 -- Tuples select an item ID; 0 and bare quest IDs select the highest total vendor value.
+-- t.__meta.PetBattle = true: when the NPC is targeted/talked to, hide Zygor and show Rematch's mini window
+-- (Rematch's own target popup is untouched). Zygor returns when the NPC is deselected / after the battle.
+-- Not affected by /fgo zghon/zghoff.
 -- Option rules: hold = "ctrl" / "alt" requires that key when gossip is evaluated.
+-- hold = { "alt", "ctrl" } accepts either key (one option ID holds only one rule; don't repeat t[id]).
 -- hold = false or omitted requires neither Ctrl nor Alt. Shift still suspends automation.
 -- With both Ctrl and Alt held, both keyed rules qualify; normal priority selects the winner.
 function H.NPC(npcName, npcIDs)

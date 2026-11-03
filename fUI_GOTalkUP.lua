@@ -173,9 +173,9 @@ do
         if not slot then
             return "missing"
         end
-        local name = slot.GetName and slot:GetName() or "(unnamed)"
+        local name = slot.GetName and slot:GetName() or "(anonymous)"
         return string.format(
-            "%s node=%s config=%s",
+            "frame=%s node=%s config=%s",
             tostring(name),
             tostring(slot.selectionNodeID),
             tostring(slot.configID)
@@ -184,32 +184,45 @@ do
 
     local function GetValeeraEntryName(configID, entryID)
         entryID = tonumber(entryID)
-        if not (configID and entryID and C_Traits and C_Traits.GetEntryInfo) then
+        if not entryID then
             return nil
         end
 
         InitValeeraDB()
         local cachedName = AutoGame_Acc.valeeraEntryNames[tostring(entryID)]
-        if type(cachedName) == "string" and cachedName ~= "" then
-            return cachedName
+        if not (configID and C_Traits and C_Traits.GetEntryInfo) then
+            return type(cachedName) == "string" and cachedName ~= "" and cachedName or nil
         end
 
         local entryOK, entryInfo = pcall(C_Traits.GetEntryInfo, configID, entryID)
         if not entryOK or type(entryInfo) ~= "table" then
-            return nil
+            return type(cachedName) == "string" and cachedName ~= "" and cachedName or nil
         end
         local name = entryInfo.overrideName or entryInfo.name
+        if name == "" then name = nil end
         if not name and entryInfo.definitionID and C_Traits.GetDefinitionInfo then
             local definitionOK, definitionInfo = pcall(C_Traits.GetDefinitionInfo, entryInfo.definitionID)
             if definitionOK and type(definitionInfo) == "table" then
                 name = definitionInfo.overrideName or definitionInfo.name
+                if name == "" then name = nil end
+                local spellID = definitionInfo.spellID
+                if not name and spellID and C_Spell then
+                    if type(C_Spell.GetSpellName) == "function" then
+                        local spellOK, spellName = pcall(C_Spell.GetSpellName, spellID)
+                        name = spellOK and spellName or nil
+                    end
+                    if (not name or name == "") and type(C_Spell.GetSpellInfo) == "function" then
+                        local spellOK, spellInfo = pcall(C_Spell.GetSpellInfo, spellID)
+                        name = spellOK and type(spellInfo) == "table" and spellInfo.name or nil
+                    end
+                end
             end
         end
         if type(name) == "string" and name ~= "" then
             AutoGame_Acc.valeeraEntryNames[tostring(entryID)] = name
             return name
         end
-        return nil
+        return type(cachedName) == "string" and cachedName ~= "" and cachedName or nil
     end
 
     local function ResolveValeeraTraitEntry(configID, nodeInfo, entryID, savedName)
@@ -225,12 +238,14 @@ do
             end
         end
 
-        savedName = savedName or AutoGame_Acc.valeeraEntryNames[tostring(entryID)]
+        savedName = GetValeeraEntryName(configID, entryID) or savedName
         if type(savedName) ~= "string" or savedName == "" then
+            ValeeraDebug("cannot resolve old entry=" .. tostring(entryID) .. ": no saved/cached curio name")
             return nil
         end
         for _, candidateID in ipairs(entryIDs) do
             local candidateName = GetValeeraEntryName(configID, candidateID)
+            ValeeraDebug("candidate entry=" .. tostring(candidateID) .. " name=" .. tostring(candidateName or "(unresolved)") .. " wanted=" .. savedName)
             if candidateName == savedName then
                 return tonumber(candidateID), candidateName
             end
@@ -289,6 +304,7 @@ do
         end
 
         local changedConfigs = {}
+        local missingCurios = {}
         local function ApplyTrait(configID, nodeID, nodeInfo, targetEntryID, profileIDKey, profileNameKey)
             targetEntryID = tonumber(targetEntryID)
             if not targetEntryID then
@@ -298,15 +314,17 @@ do
                 local resolvedEntryID, resolvedName = ResolveValeeraTraitEntry(configID, nodeInfo, targetEntryID, profile[profileNameKey])
                 if not resolvedEntryID then
                     ValeeraDebug("missing curio entry=" .. tostring(targetEntryID) .. " node=" .. tostring(nodeID))
+                    local savedName = profile[profileNameKey] or AutoGame_Acc.valeeraEntryNames[tostring(targetEntryID)]
+                    missingCurios[#missingCurios + 1] = profileIDKey .. " (entry=" .. tostring(targetEntryID) .. ", name=" .. tostring(savedName or "unresolved") .. ")"
                     return
                 end
                 if resolvedEntryID ~= targetEntryID then
                     profile[profileIDKey] = resolvedEntryID
                     profile[profileNameKey] = resolvedName or GetValeeraEntryName(configID, resolvedEntryID)
-                    ValeeraDebug("updated curio entry=" .. tostring(targetEntryID) .. " to=" .. tostring(resolvedEntryID))
+                    print("|cff00ff00[fr0z3nUI Valeera]|r updated curio entry=" .. tostring(targetEntryID) .. " to=" .. tostring(resolvedEntryID) .. " name=" .. tostring(resolvedName))
                     targetEntryID = resolvedEntryID
-                elseif not profile[profileNameKey] then
-                    profile[profileNameKey] = GetValeeraEntryName(configID, targetEntryID)
+                else
+                    profile[profileNameKey] = GetValeeraEntryName(configID, targetEntryID) or profile[profileNameKey]
                 end
             end
             local currentEntry = nodeInfo.activeEntry and nodeInfo.activeEntry.entryID
@@ -331,14 +349,19 @@ do
                 ValeeraDebug("committed config=" .. tostring(changedConfigID))
             end
             local source = profileMode == "character" and "(Char)" or "(Global)"
-            print("|cff00ff00[fr0z3nUI]|r Valeera profile '|cffffff00" .. profileName .. "|r' loaded " .. source)
-            if AutoGame_Settings.valeera.autoClose and C_Timer and C_Timer.After then
+            if #missingCurios == 0 then
+                print("|cff00ff00[fr0z3nUI]|r Valeera profile '|cffffff00" .. profileName .. "|r' loaded " .. source)
+            end
+            if #missingCurios == 0 and AutoGame_Settings.valeera.autoClose and C_Timer and C_Timer.After then
                 C_Timer.After(0.15, function()
                     if frame and frame.IsShown and frame:IsShown() then
                         HideUIPanel(frame)
                     end
                 end)
             end
+        end
+        if #missingCurios > 0 then
+            print("|cffff0000[fr0z3nUI Valeera]|r Curio not found: " .. table.concat(missingCurios, ", ") .. ". Saved entry unavailable and no replacement could be resolved. Profile '" .. profileName .. "' could not fully load. Select the intended curios and save the profile again.")
         end
         return true
     end
@@ -354,6 +377,23 @@ do
         print("  poisons: " .. ValeeraSlotDebug(poisonsSlot))
         print("  combat: " .. ValeeraSlotDebug(combatSlot))
         print("  utility: " .. ValeeraSlotDebug(utilitySlot))
+        local fallbackConfigID = (roleSlot and roleSlot.configID) or (poisonsSlot and poisonsSlot.configID)
+            or (combatSlot and combatSlot.configID) or (utilitySlot and utilitySlot.configID)
+        local slots = { poisons = poisonsSlot, combat = combatSlot, utility = utilitySlot }
+        for _, key in ipairs({ "poisons", "combat", "utility" }) do
+            local slot = slots[key]
+            local configID = (slot and slot.configID) or fallbackConfigID
+            local entryID = profile and profile[key]
+            local name = GetValeeraEntryName(configID, entryID) or (profile and profile[key .. "Name"])
+            print("  saved " .. key .. ": entry=" .. tostring(entryID) .. " name=" .. tostring(name or "(unresolved)"))
+            local info = configID and slot and slot.selectionNodeID and C_Traits and C_Traits.GetNodeInfo
+                and C_Traits.GetNodeInfo(configID, slot.selectionNodeID)
+            if info and type(info.entryIDs) == "table" then
+                for _, candidateID in ipairs(info.entryIDs) do
+                    print("    available entry=" .. tostring(candidateID) .. " name=" .. tostring(GetValeeraEntryName(configID, candidateID) or "(unresolved)"))
+                end
+            end
+        end
     end
 
     local function GetValeeraSlotEntry(slot, fallbackConfigID)
@@ -393,49 +433,26 @@ do
         return label
     end
 
-    local function GetValeeraEntryLabel(slot, fallbackConfigID)
-        local entryID = GetValeeraSlotEntry(slot, fallbackConfigID)
-        if not entryID then
-            return "-"
-        end
-
-        InitValeeraDB()
-        local cachedName = AutoGame_Acc.valeeraEntryNames[tostring(entryID)]
-        if type(cachedName) == "string" and cachedName ~= "" then
-            return cachedName .. " (" .. tostring(entryID) .. ")"
-        end
-
+    local function GetValeeraSelectedEntryName(slot, fallbackConfigID, entryID)
         local configID = slot and (slot.configID or fallbackConfigID)
-        local name
-        if configID and C_Traits.GetEntryInfo and C_Traits.GetDefinitionInfo then
-            local entryOK, entryInfo = pcall(C_Traits.GetEntryInfo, configID, entryID)
-            local definitionID = entryOK and entryInfo and entryInfo.definitionID
-            if entryOK and type(entryInfo) == "table" then
-                name = entryInfo.overrideName or entryInfo.name
-            end
-            if definitionID then
-                local definitionOK, definitionInfo = pcall(C_Traits.GetDefinitionInfo, definitionID)
-                if definitionOK and type(definitionInfo) == "table" then
-                    name = name or definitionInfo.overrideName or definitionInfo.name or definitionInfo.description
-                    local spellID = definitionInfo.spellID
-                    if not name and spellID and C_Spell then
-                        if type(C_Spell.GetSpellName) == "function" then
-                            local spellOK, spellName = pcall(C_Spell.GetSpellName, spellID)
-                            name = spellOK and spellName or nil
-                        end
-                        if not name and type(C_Spell.GetSpellInfo) == "function" then
-                            local spellOK, spellInfo = pcall(C_Spell.GetSpellInfo, spellID)
-                            name = spellOK and type(spellInfo) == "table" and spellInfo.name or nil
-                        end
-                    end
-                end
-            end
-        end
+        local name = GetValeeraEntryName(configID, entryID)
         if not name then
             name = GetValeeraSlotTooltipLabel(slot)
         end
         if type(name) == "string" and name ~= "" then
             AutoGame_Acc.valeeraEntryNames[tostring(entryID)] = name
+            return name
+        end
+        return nil
+    end
+
+    local function GetValeeraEntryLabel(slot, fallbackConfigID)
+        local entryID = GetValeeraSlotEntry(slot, fallbackConfigID)
+        if not entryID then
+            return "-"
+        end
+        local name = GetValeeraSelectedEntryName(slot, fallbackConfigID, entryID)
+        if name then
             return name .. " (" .. tostring(entryID) .. ")"
         end
         return tostring(entryID)
@@ -738,11 +755,11 @@ do
         AutoGame_Acc.valeeraProfiles[name] = {
             role = role,
             poisons = poisons,
-            poisonsName = GetValeeraEntryName(poisonsSlot.configID or configID, poisons),
+            poisonsName = GetValeeraSelectedEntryName(poisonsSlot, configID, poisons),
             combat = combat,
-            combatName = GetValeeraEntryName(combatSlot.configID or configID, combat),
+            combatName = GetValeeraSelectedEntryName(combatSlot, configID, combat),
             utility = utility,
-            utilityName = GetValeeraEntryName(utilitySlot.configID or configID, utility),
+            utilityName = GetValeeraSelectedEntryName(utilitySlot, configID, utility),
         }
         mode = mode or "account"
         if mode == "character" then
@@ -751,6 +768,13 @@ do
             AutoGame_Acc.valeeraActive = name
         end
         ValeeraDebug("saved profile=" .. tostring(name) .. " role=" .. tostring(role) .. " poisons=" .. tostring(poisons) .. " combat=" .. tostring(combat) .. " utility=" .. tostring(utility))
+        local profile = AutoGame_Acc.valeeraProfiles[name]
+        for _, key in ipairs({ "poisons", "combat", "utility" }) do
+            ValeeraDebug("saved " .. key .. " name=" .. tostring(profile[key .. "Name"] or "(unresolved)"))
+            if not profile[key .. "Name"] then
+                print("|cffff0000[fr0z3nUI]|r Valeera " .. key .. " name is unresolved; automatic ID repair after upgrades is unavailable for this slot.")
+            end
+        end
         print("|cff00ff00[fr0z3nUI]|r Valeera profile '|cffffff00" .. name .. "|r' saved for " .. (mode == "character" and "this character." or "the account."))
     end
 

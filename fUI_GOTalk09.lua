@@ -17,12 +17,16 @@ local SetZone, NPC, MAP = H.SetZone, H.NPC, H.MAP
 local TalkCacheSeen, GetCharacterCacheKey = H.TalkCacheSeen, H.GetCharacterCacheKey
 local GetViewGossipState = H.GetViewGossipState
 
+
 SetZone("Maldraxxus, Shadowlands")
+
 
     t = NPC("Vandellor", {176932})
 	t[54479] = { text = "I'm ready to race." }
 
+
 SetZone("Maldraxxus, Shadowlands")
+
 
     t = NPC("Fightlord San", {176915, 176918,})
 	t[54481] = { text = "I'm ready to fight!" }
@@ -31,7 +35,9 @@ SetZone("Maldraxxus, Shadowlands")
     t = NPC("Wing Guard Alamar", 157540)
     t[34833] = { text = "Show me where I can fly." }
 
+
 SetZone("Oribos, Shadowlands")
+
 
     t = NPC("Pathscribe Roh-Avonavi", 162666)
     t[52885] = { text = "Show me all my travel options." }

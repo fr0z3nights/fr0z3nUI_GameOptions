@@ -20,8 +20,9 @@ SetZone("Everywhere")
 
 
 	t = NPC("Delve-o-Bot 7001", {232267,})
-	t[140192] = { text = "Take me to a Midnight delve please.", prio = 10, }
-	t[140193] = { text = "Take me to a Khaz Algar delve please.", prio = 01, hold = "ctrl", }
+	t[142847] = { text = "Midnight Labyrinth",					}
+	t[140192] = { text = "Midnight Delve",		hold = { "alt", "ctrl" },	}
+	t[140193] = { text = "Khaz Algar Delve",	noAuto = true,	}
 
 	t = NPC("Katy Stampwhistle", {132969,})
 	t[ 48598] = { text = "I'd like to check my mail." }
@@ -34,6 +35,7 @@ SetZone("Darkmoon Island")
 
 
 	t = NPC("Christoph VonFeasel", { 85519 })
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[ 42667] = { text = "I challenge you to a pet battle!", mount = true, }			-- A New Darkmoon Challenger! (36471) Christoph VonFeasel (85519)
 
 	t = NPC("Darkmoon Faire Mystic Mage", 54334)									-- Stormwind Mystic Mage
@@ -45,6 +47,7 @@ SetZone("Darkmoon Island")
 	t[ 40007] = { text = "Take me to the faire...", xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Travel to the faire staging area" }, within = 3, }, }
 
 	t = NPC("Jeremy Feasel", { 67370 })
+	t.__meta.PetBattle = true                                                                              -- First NPCID, hides Zygor + shows Rematch mini on target
 	t[ 41758] = { text = "I challenge you to a pet battle!", mount = true, }			-- Darkmoon Pet Battle! (32175) Jeremy Feasel (67370)
 
 	t = NPC("Stamp Thunderhorn", 14845)

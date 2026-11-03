@@ -211,6 +211,9 @@ SetZone("Eversong Woods, Eastern Kingdoms")
 	t[140227] = { text = "<View companion supplies.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2" }
 	t[122661] = { text = "<View goods and repair gear.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
 	t[141839] = { text = "<Recite from the Corrosive Codex.>" } 										-- Corrosive Codex								-- Zah'Ran
+	t.__meta.stopIfQuestAvailable = { 98951,98963,98962, }												-- First NPCID, Stops Gossip until quest is accepted
+	t.__meta.stopIfQuestTurnIn = { 98951,98963,98962, }													-- First NPCID, Stops Gossip until quest is accepted
+	t[143652] = { text = "Wah'du Vendor" } 																-- Wah'du
 
 	t = MAP("DELV: The Shadow Enclave", {2502,})
 	t[137580] = { text = "Delve Story", prSel = "1: " }													-- Story: 
@@ -1276,6 +1279,9 @@ SetZone("Zul'Aman, Eastern Kingdoms")
 
 	t = NPC("Dundun", { 251601, })
 	t[135092] = { text = "<Learn the ways of Abundance." }												-- The Abundant Awakening (91932) Dundun (251601)
+
+	t = NPC("Eagletender Po'vari", { 241031, })
+	t[34833] = { text = "Show me where I can fly." }													
 
 	t = NPC("Eagletender Rhyd", { 254842, })
 	t[137198] = { text = "<Deliver the supplies.>" }													-- Shrine, Sealed, Delivered (93433) Eagletender Rhyd (254842)

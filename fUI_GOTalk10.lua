@@ -51,7 +51,6 @@ SetZone("Thaldraszus, Dragon Isles")
 	t[107551] = { text = "Carry me into battle." }
 	t[107552] = { text = "We have need of your aid." }
 	t[107553] = { text = "Carry me into battle." }
-	
     t[ 55981] = { text = "Begin the assault.", mount = true, xpop = { which = "GOSSIP_CONFIRM", containsAny = { "This will begin the assault" }, within = 3, }, }
 
 
