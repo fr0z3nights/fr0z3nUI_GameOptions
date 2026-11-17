@@ -9,6 +9,81 @@ Format: 	 (TOC `## Version`)
 
 Discipline: bump TOC `## Version` on every behavior/UI change (sanity check stays meaningful).
 
+## 2026.11.12
+# 08
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: Warbank store-withdraw queue now waits for server acknowledgement instead of trusting container counts. Counts update optimistically on pickup/place, so count-based confirmation still let one pull per press through while the server rejected the rest. Each pull now waits until the item's locked slots (warbank + player bags) clear, then judges commit vs rejection from the real count; rejected pulls retry up to 3 times before the item is skipped. Summary totals now reflect server-confirmed moves only.
+
+# 07
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: reintroduce only the sequential commit-confirmed Warbank store-withdraw queue (one stack per step, next pull gated on the warbank count actually dropping, 3s timeout per step). The old synchronous pass claimed to pull every excess item per run while only the first move committed, draining one item per bank visit. The warbank scan, all-tab counting, detector change, and redeposit guard from 2026.11.12.02-03 remain out. Withdraw summary reports pieces across items.
+
+# 06
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: fix the Warbank busy flag (`_warbankQueueActive`) staying latched after a run that found nothing to deposit/withdraw or hit a blocked Stack Pull withdraw — later deposit runs then silently no-op until `/reload` (observed: items pulled from the bank would not deposit even after reopening the bank). The flag is now cleared on both return paths and self-heals whenever the Warbank interaction closes.
+
+# 05
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: pure A/B baseline — `fUI_GOTradeBank.lua` restored from the last pushed commit (`caab1e7`) with only the 2026.11.11.01 change applied (`AUTO_WARBOUND_GEAR_STORE_TARGET` 3 → 2). The detector stackable fix and `_warbankQueueActive` latch fix from # 02-04 are dropped with the rest; warbound items (gear or not) auto-deposit as before. The mass store-trim incident was specific to the removed warbank scan and does not occur via the bag path.
+
+# 04
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: A/B test revert of the Warbank withdraw flow to 2026.11.11.01 behavior (current 2026.11.12.03 file backed up as `zBackup/fUI_GOTradeBank 2026.11.12.03 (seq withdraw queue).lua`). Removed: the warbank bank-only auto-gear scan, the sequential commit-confirmed withdraw queue (back to the synchronous pass), the all-tab store accounting (back to selected-tab-first), the withdraw `maxOps` limiter, and the 20s redeposit guard. Kept (orthogonal bugfixes): the gear detector's stackable/`INVTYPE_NON_EQUIP_IGNORE` rejection and the `_warbankQueueActive` latch clear on the nothing-to-do path.
+
+# 03
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: fix Warbank withdraw/redeposit oscillation. Store-scope accounting (keep/excess counting, auto-gear bank scan, trim, commit verification) now always spans all five Warband Bank tabs; previously it was scoped to the selected tab, so counts flipped between runs depending on which tab was viewed, redepositing what the trim had just pulled. Deposits themselves still go through `UseContainerItem` and are unaffected.
+- Deposit: items the store trim just pulled are guarded against auto-redeposit for 20s while container counts settle.
+
+# 02
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: fix auto Warbound gear detection accepting non-equippable items. Modern clients report `INVTYPE_NON_EQUIP_IGNORE` (not an empty equip loc) for reagents/consumables, so warbound stackables like Genesis Mote were treated as gear with the store target of 2 and the bank trim tried to pull entire stacks. Detector now rejects stacked slots and stackable items outright, plus the NonEquipIgnore inventory type and equip-loc token.
+- Deposit: "Withdrew (store)" summary now reports pieces across N item(s) and counts remaining items (previously compared pieces against printed lines, producing nonsense like "and 1224 more").
+
+# 01
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: Warbank store-scope withdrawals no longer burst every excess item in a single frame (which the server rejected after the first move). New sequential queue pulls one stack per step and confirms the warbank count dropped before the next pull, with a 3s commit timeout per step. Used by both the post-deposit and no-deposit withdraw passes.
+- Deposit: fix `_warbankQueueActive` staying latched when a Warbank run ended with nothing to deposit or withdraw, which silently blocked all later runs until reload.
+
+## 2026.11.11
+# 02
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: Warbank runs now also scan the Warband Bank itself for auto Warbound gear and trim bank-only copies down to the store target (2), instead of only trimming items that were also carried in bags during the run. Manual-target items keep their configured Keep rules.
+
+# 01
+- Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Deposit: auto Warbound gear store target reduced from 3 to 2 (`AUTO_WARBOUND_GEAR_STORE_TARGET`); the Warband Bank now holds at most 2 of each auto-deposited Warbound gear item.
+
+## 2026.11.10
+# 03
+- Files: `fUI_GOSwitch.lua`, `fUI_GOSwitchUI.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Int Key Icon: `softTargetControlInteractIconStyle` was the wrong CVar. The 'Interact Key Icons' option is actually backed by two CVars — `SoftTargetIconInteract` and `SoftTargetIconGameObject` — both now forced to `0` when enabled and restored to their registered defaults when disabled. Tooltip lists both current values.
+
+# 02
+- Files: `fUI_GOSwitch.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Int Key Icon: also apply on `PLAYER_ENTERING_WORLD` and re-assert 1s after each load event, since the client can restore synced CVars late in loading. Skip the write when the CVar is already `0`.
+
+# 01
+- Files: `fUI_GOSwitch.lua`, `fUI_GOSwitchUI.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Switches: new "Int Key Icon" toggle (account-wide, default ON) next to Instance Reset. When ON it forces the 'Interact Key Icons' display setting to 'Show None' (`SetCVar("softTargetControlInteractIconStyle", "0")`) at login and on toggle; turning it OFF restores the game's registered CVar default once and stays hands-off afterwards. Tooltip shows the current CVar value.
+
+## 2026.11.07
+# 01
+- Files: `fUI_GOMacro.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Food/Drink macros: Earthen characters now cast Quiet Contemplation (spell 461063) instead of using food/drink items, since Earthen cannot eat or drink. The FGO Food macro keeps the in-combat Healthstone fallback; bag scanning and conjure fallbacks are skipped for Earthen. `FoodDrink_DebugStatus` now reports an `earthen` flag.
+
+## 2026.11.06
+# 01
+- Files: `fUI_GOSituate.lua`, `fUI_GOMacroXCMD.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Floating Arm: fix auction-button clearing to resolve Bartender's actual `BT4Button49`/`BT4Button50` frame names and read the current action slot from LibActionButton's `GetAction()` type/slot pair. Retain the old frame names as a compatibility fallback; report missing frames, lookup failures, and non-action button states without guessing a slot.
+- Correct the floating tooltip, success message, and documentation to use the actual Bartender frame names.
+
+## 2026.11.05
+# 01
+- Files: `fUI_GOMacroXCMD.lua`, `fUI_GOSituate.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Floating Arm: left-click still arms click aliases and now clears the current action slots behind `BTButton49`/`BTButton50` for auction macros. Situate temporarily skips those slots so automatic applies/drift repair do not refill them; saved placements are unchanged.
+- Floating Arm: right-click runs Situate's Apply All, releasing the temporary slot pause and restoring configured placements. Apply All also releases the pause; right-drag still moves Arm. Clearing is blocked in combat or while holding something on the cursor, and failures are reported.
+
 ## 2026.10.29
 # 03
 - Files: `fUI_GOMacro.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`

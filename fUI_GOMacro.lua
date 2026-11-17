@@ -736,6 +736,27 @@ local FOOD_DRINK_BAG_OPEN_COOLDOWN_SEC = 300
 local FOOD_MACRO_NAME = "FGO Food"
 local DRINK_MACRO_NAME = "FGO Drink"
 
+-- Earthen cannot eat or drink; their racial Quiet Contemplation replaces both.
+local EARTHEN_QUIET_CONTEMPLATION_SPELL_ID = 461063
+
+local function IsEarthenPlayer()
+    if type(UnitRace) ~= "function" then
+        return false
+    end
+    local _, raceFile = UnitRace("player")
+    return raceFile == "EarthenDwarf"
+end
+
+local function GetQuietContemplationSpellName()
+    local name
+    if C_Spell and C_Spell.GetSpellName then
+        name = C_Spell.GetSpellName(EARTHEN_QUIET_CONTEMPLATION_SPELL_ID)
+    elseif type(GetSpellInfo) == "function" then
+        name = GetSpellInfo(EARTHEN_QUIET_CONTEMPLATION_SPELL_ID)
+    end
+    return name or "Quiet Contemplation"
+end
+
 local CLASS_CONSUMABLE = (Enum and Enum.ItemClass and Enum.ItemClass.Consumable) or 0
 local SUB_FOOD = (Enum and Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Food) or nil
 local SUB_DRINK = (Enum and Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Drink) or nil
@@ -1518,6 +1539,17 @@ local function BuildUseItemMacroBody(itemID, includeHealthstoneCombat, includeCo
     return out
 end
 
+local function BuildEarthenMacroBody(includeHealthstoneCombat)
+    local spellName = GetQuietContemplationSpellName()
+    local out = "#showtooltip " .. spellName .. "\n"
+    if includeHealthstoneCombat then
+        -- Healthstone (item:5512): combat fallback when available.
+        out = out .. "/use [combat] item:5512\n"
+    end
+    out = out .. "/cast [btn:1] " .. spellName .. "\n"
+    return out
+end
+
 local function UpdateFoodDrinkMacros(forceRewrite, allowCreateFood, allowCreateDrink, reason)
     if not (GetMacroIndexByName and CreateMacro and EditMacro) then
         return false, "Macro API unavailable"
@@ -1527,6 +1559,48 @@ local function UpdateFoodDrinkMacros(forceRewrite, allowCreateFood, allowCreateD
         FoodDrink.needsRewrite = true
         FoodDrinkDbg("deferred (combat)" .. (reason and ("; reason=" .. tostring(reason)) or ""))
         return false, "in-combat"
+    end
+
+    -- Earthen: cast Quiet Contemplation instead of using food/drink items.
+    if IsEarthenPlayer() then
+        local foodIdx = (GetMacroIndexByName(FOOD_MACRO_NAME) or 0)
+        local drinkIdx = (GetMacroIndexByName(DRINK_MACRO_NAME) or 0)
+
+        local blocked = false
+        local wroteFood = false
+        local wroteDrink = false
+
+        if allowCreateFood or FoodDrink.createdFood or foodIdx > 0 then
+            local res = CreateOrUpdateNamedMacro_NoOptional(FOOD_MACRO_NAME, BuildEarthenMacroBody(true), GetMacroPerCharSetting(), GetDefaultMacroIcon())
+            if res then
+                wroteFood = (res ~= "unchanged")
+            else
+                blocked = true
+            end
+        end
+
+        if allowCreateDrink or FoodDrink.createdDrink or drinkIdx > 0 then
+            local res = CreateOrUpdateNamedMacro_NoOptional(DRINK_MACRO_NAME, BuildEarthenMacroBody(false), GetMacroPerCharSetting(), GetDefaultMacroIcon())
+            if res then
+                wroteDrink = (res ~= "unchanged")
+            else
+                blocked = true
+            end
+        end
+
+        FoodDrink.needsRewrite = blocked
+        if blocked then
+            ScheduleFoodDrinkRetry("earthen macro blocked")
+            return false, "earthen macro blocked"
+        end
+
+        FoodDrink.retryAttempts = 0
+        FoodDrink.retryTimerArmed = false
+
+        if wroteFood or wroteDrink then
+            FoodDrinkDbg("updated Earthen macros (Quiet Contemplation)" .. (reason and ("; reason=" .. tostring(reason)) or ""))
+        end
+        return true
     end
 
     FoodDrink.lastBagScan.anySlots = false
@@ -2297,6 +2371,7 @@ ns.Macros.FoodDrink_DebugStatus = function()
         hpMax = hpMax,
         mpMax = mpMax,
         preferConjured = GetPreferConjured(),
+        earthen = IsEarthenPlayer(),
         active = IsFoodDrinkActive(),
         createdFood = FoodDrink.createdFood and true or false,
         createdDrink = FoodDrink.createdDrink and true or false,

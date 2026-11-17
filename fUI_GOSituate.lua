@@ -14,6 +14,7 @@ local pendingSlotAfterCombat = nil
 local pendingForceAfterCombat = false
 local didEnsureRememberedMacros = false
 local lastApplySeq = 0
+local temporarilyClearedSlots = {}
 
 -- Startup stabilization: on login/reload, Blizzard and bar addons can still be syncing.
 -- Applying during that window often gets overwritten, creating “drift” and extra work.
@@ -2284,6 +2285,67 @@ local function ClearSlot(slot)
     return ok and true or false
 end
 
+function ns.ActionBar_ClearAuctionButtons()
+    if InCombat() then
+        return false, "Cannot clear auction buttons in combat."
+    end
+    if not (PickupAction and ClearCursor and GetCursorInfo and GetActionInfo) then
+        return false, "Action bar APIs unavailable."
+    end
+    if GetCursorInfo() then
+        return false, "Clear your cursor before clearing auction buttons."
+    end
+
+    local slots = {}
+    for _, id in ipairs({ 49, 50 }) do
+        local name = "BT4Button" .. tostring(id)
+        local button = _G[name]
+        if not button then
+            name = "BTButton" .. tostring(id)
+            button = _G[name]
+        end
+        if not button then
+            return false, "Bartender button BT4Button" .. tostring(id) .. " not found."
+        end
+
+        local slot
+        if type(button.GetAction) == "function" then
+            local ok, kind, action = pcall(button.GetAction, button)
+            if not ok then
+                return false, "Cannot read " .. name .. ": " .. tostring(kind)
+            end
+            if kind ~= "action" then
+                return false, name .. " is not currently an action-slot button (" .. tostring(kind) .. ")."
+            end
+            slot = NormalizeSlot(action)
+        else
+            local action = button.GetAttribute and button:GetAttribute("action")
+            slot = NormalizeSlot(action) or NormalizeSlot(button.action)
+        end
+        if not slot then
+            return false, "Cannot resolve the action slot for " .. name .. "."
+        end
+        slots[#slots + 1] = { name = name, slot = slot }
+    end
+
+    -- Invalidate pending post-check repairs without changing the saved layout.
+    lastApplySeq = lastApplySeq + 1
+    for _, target in ipairs(slots) do
+        local slot = target.slot
+        local wasCleared = temporarilyClearedSlots[slot]
+        temporarilyClearedSlots[slot] = true
+        local ok = ClearSlot(slot)
+        if not ok or GetActionInfo(slot) then
+            temporarilyClearedSlots[slot] = wasCleared
+            return false, "Could not clear " .. target.name .. " (slot " .. tostring(slot) .. ")."
+        end
+        if lastDesiredBySlot then
+            lastDesiredBySlot[slot] = nil
+        end
+    end
+    return true
+end
+
 local function ClearOtherSlotsForAction(desiredKind, desiredId, keepSlot)
     if not (GetActionInfo and desiredKind and desiredId and keepSlot) then
         return 0
@@ -2464,6 +2526,17 @@ local function ApplyLayout(reason, onlySlot, forceOverwriteOverride)
     local hadLayout = layout ~= nil
     if type(layout) ~= "table" then
         layout = {}
+    end
+
+    if next(temporarilyClearedSlots) then
+        local activeLayout = {}
+        for _, row in ipairs(layout) do
+            local slot = NormalizeSlot(row and row.entry and row.entry.slot)
+            if not temporarilyClearedSlots[slot] then
+                activeLayout[#activeLayout + 1] = row
+            end
+        end
+        layout = activeLayout
     end
 
     local currentExpansionKey = GetCurrentExpansionKeyForPlayer()
@@ -3539,6 +3612,7 @@ end
 eventFrame:SetScript("OnEvent", OnEvent)
 
 function ns.ActionBar_ApplyNow(reason)
+    temporarilyClearedSlots = {}
     QueueApply(reason or "manual")
 end
 
@@ -3547,6 +3621,7 @@ function ns.ActionBar_ApplySlotNow(slot, forceOverwrite)
     if not slot then
         return false
     end
+    temporarilyClearedSlots[slot] = nil
     ApplyLayout("slot-" .. tostring(slot), slot, forceOverwrite and true or false)
     return true
 end

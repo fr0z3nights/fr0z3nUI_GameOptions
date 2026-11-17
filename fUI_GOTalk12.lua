@@ -197,6 +197,8 @@ SetZone("Eversong Woods, Eastern Kingdoms")
 
 
 	t = MAP("DELV: The Labyrinth of Kindo'jan", { 2647, })
+	t.__meta.stopIfQuestTurnIn = { 98951,98960,98961,98962,98963, }											-- First NPCID, Stops Gossip until quest is accepted
+	t.__meta.stopIfQuestAvailable = { 98951,98960,98961,98962,98963, }										-- First NPCID, Stops Gossip until quest is accepted
 	t[139659] = { text = "Labyrinth Story", }															-- Restless Dead
 	t[141655] = { text = "Labyrinth Story", }															-- Reins of the Warlord
 	t[141931] = { text = "Leave Labyrinth", prSel = "Are you sure you want to leave?" }					-- Leave, not confirmed in case of accidental click.
@@ -211,8 +213,6 @@ SetZone("Eversong Woods, Eastern Kingdoms")
 	t[140227] = { text = "<View companion supplies.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2" }
 	t[122661] = { text = "<View goods and repair gear.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
 	t[141839] = { text = "<Recite from the Corrosive Codex.>" } 										-- Corrosive Codex								-- Zah'Ran
-	t.__meta.stopIfQuestAvailable = { 98951,98963,98962, }												-- First NPCID, Stops Gossip until quest is accepted
-	t.__meta.stopIfQuestTurnIn = { 98951,98963,98962, }													-- First NPCID, Stops Gossip until quest is accepted
 	t[143652] = { text = "Wah'du Vendor" } 																-- Wah'du
 
 	t = MAP("DELV: The Shadow Enclave", {2502,})
@@ -331,6 +331,9 @@ SetZone("Eversong Woods, Eastern Kingdoms")
 
 	t = NPC("Magistrix Umbric", {264067, })
 	t[139725] = { text = "Seems easy enough." }                                                           -- The Shadowed Spire (96228) Magistrix Umbric (264067)
+
+	t = NPC("Matildeux Osril", {266905, })
+	t[142947] = { text = "Show me your offerings." }              						                  -- Matildeux Osril (266905)
 
 	t = NPC("Matron Narsilla", {242568, })
 	t[133913] = { text = "What problems ail the people of Tranquillien?" }                                -- Rational Explanation (86624) Matron Narsilla (242568)      KILLED
@@ -1371,6 +1374,11 @@ SetZone("Zul'Aman, Eastern Kingdoms")
 
 	t = NPC("Tak'lejo", { 244562, })
 	t[135286] = { text = "Where are the shamans?" }														-- Left in the Shadows (86652)   Tak'lejo (244562)
+
+	t = NPC("Tavikko", { 240274, })
+	t.__meta.stopIfQuestTurnIn = { 93409, }												-- First NPCID, Stops Gossip until quest is accepted
+   	t[132700] = { text = "Vendor", prSel = "Opening Vendor, Shift+Click NPC to bind Hearth", prio = -5 }
+   	t[132699] = { text = "HOLD SHIFT TO BIND HEARTHSTONE MANUALLY", xpop = { which = "GOSSIP_CONFIRM", containsAll = { "do you want to make", "your new home" }, within = 3, }, prio = -10, noAuto = true }
 
 	t = NPC("Torundo the Grizzled", { 236591, })
 	t[132582] = { text = "Zul'jan sent me to find you." }												-- Important Amani (86719)       Torundo the Grizzled (236591)

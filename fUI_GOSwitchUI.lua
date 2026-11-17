@@ -893,10 +893,20 @@ function ns.SwitchesUI_Build(frame, panel, helpers)
         frame.btnInstanceResetSegMain = segInstanceReset
     end
 
+    -- Int Key Icon toggle (account-wide, default ON): forces 'Interact Key Icons' to 'Show None'
+    -- via SoftTargetIconInteract + SoftTargetIconGameObject.
+    local segIntKeyIcon = CreateFrame("Button", nil, irSegContainer, "UIPanelButtonTemplate")
+    segIntKeyIcon:SetSize(SEG_W, BTN_H)
+    segIntKeyIcon:SetPoint("LEFT", segInstanceReset, "RIGHT", SEG_GAP, 0)
+    if frame then
+        frame.btnIntKeyIcon = segIntKeyIcon
+    end
+
     local function UpdateInstanceResetSegments()
         InitSV()
         local enabledChar = (AutoGossip_CharSettings and AutoGossip_CharSettings.instanceResetEnabledChar) and true or false
         SetSegGreenGrey(segInstanceReset, "|cff00ccffInstance Reset|r", enabledChar)
+        SetSegGreenGrey(segIntKeyIcon, "Int Key Icon", (ns and ns.GetIntKeyIconEnabled and ns.GetIntKeyIconEnabled()) and true or false)
     end
 
     -- Expose refresh hook for the IR/LDB module so toggles from LDB update this UI.
@@ -926,6 +936,36 @@ function ns.SwitchesUI_Build(frame, panel, helpers)
         end
     end)
     segInstanceReset:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
+    local function ShowIntKeyIconTooltip()
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(segIntKeyIcon, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Int Key Icon")
+        GameTooltip:AddLine("Green: forces 'Interact Key Icons' to 'Show None' (account-wide).", 1, 1, 1, true)
+        GameTooltip:AddLine("Grey: leaves the game setting alone (restores the default when turned off).", 1, 1, 1, true)
+        if ns and ns.GetIntKeyIconCVarSafe then
+            local names = ns.IntKeyIconCVarNames or { "SoftTargetIconInteract", "SoftTargetIconGameObject" }
+            for _, name in ipairs(names) do
+                local v = ns.GetIntKeyIconCVarSafe(name)
+                if v ~= nil then
+                    GameTooltip:AddLine("Current CVar: " .. name .. " = " .. v, 1, 1, 1, true)
+                end
+            end
+        end
+        GameTooltip:Show()
+    end
+
+    segIntKeyIcon:SetScript("OnClick", function()
+        if ns and ns.SetIntKeyIconEnabled and ns.GetIntKeyIconEnabled then
+            ns.SetIntKeyIconEnabled(not ns.GetIntKeyIconEnabled())
+        end
+        UpdateInstanceResetSegments()
+        if GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner() == segIntKeyIcon and GameTooltip:IsShown() then
+            ShowIntKeyIconTooltip()
+        end
+    end)
+    segIntKeyIcon:SetScript("OnEnter", ShowIntKeyIconTooltip)
+    segIntKeyIcon:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
     UpdateInstanceResetSegments()
 

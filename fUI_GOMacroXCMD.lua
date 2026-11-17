@@ -157,6 +157,7 @@ do
         btn:SetFrameStrata("DIALOG")
         btn:EnableMouse(true)
         btn:SetMovable(true)
+        btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         btn:RegisterForDrag("RightButton")
 
         local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -170,7 +171,27 @@ do
 
         ApplySavedPosition(btn)
 
-        btn:SetScript("OnClick", function()
+        btn:SetScript("OnClick", function(_, mouseButton)
+            if mouseButton == "RightButton" then
+                if ns and type(ns.ActionBar_ApplyNow) == "function" then
+                    ns.ActionBar_ApplyNow("ui")
+                else
+                    Print("Situate module not loaded.")
+                end
+                return
+            end
+
+            if ns and type(ns.ActionBar_ClearAuctionButtons) == "function" then
+                local ok, why = ns.ActionBar_ClearAuctionButtons()
+                if ok then
+                    Print("Cleared BT4Button49/50; right-click Arm to apply Situate placements.")
+                else
+                    Print("Auction button clear failed: " .. tostring(why))
+                end
+            else
+                Print("Situate module not loaded; auction buttons not cleared.")
+            end
+
             if ns and type(ns.ClickAlias_ArmAll) == "function" then
                 local ok, whyOrCount = ns.ClickAlias_ArmAll()
                 if ok then
@@ -211,7 +232,8 @@ do
             if GameTooltip then
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
                 GameTooltip:SetText("|cff00ccff[FGO]|r Click Alias Arm")
-                GameTooltip:AddLine("Left-click: arm all click aliases", 1, 1, 1, true)
+                GameTooltip:AddLine("Left-click: arm all click aliases and clear BT4Button49/50", 1, 1, 1, true)
+                GameTooltip:AddLine("Right-click: apply all saved Situate placements", 1, 1, 1, true)
                 GameTooltip:AddLine("Right-drag: move", 1, 1, 1, true)
                 GameTooltip:Show()
             end

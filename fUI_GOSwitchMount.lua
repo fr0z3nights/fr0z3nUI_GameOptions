@@ -790,11 +790,11 @@ end
 local EAT_DRINK_IDS = {
     430, 431, 432, 433, -- legacy Food/Drink/Food&Drink
     167152, -- Conjured Refreshment
-    452389, -- observed newer Food & Drink
+    452389, 461063,-- observed newer Food & Drink
     -- Expansion/patch-specific restoration auras
     -- /run for i=1,40 do local aura = C_UnitAuras.GetAuraDataByIndex("player", i, "HELPFUL") if aura then print(aura.name .. " ID: " .. aura.spellId) end end
     1291946, 1269916, 1284501,-- Food & Drink (variants)
-    1269922, 1284502, 1291842, 1290926, 1291848, 1291849, -- Food
+    1269922, 1284502, 1291842, 1290926, 1291840, 1291848, 1291849, -- Food
     1269919, 1291954, -- Drink (variants)
     1291858, -- Mage food / conjured
     1277461, 1291831, -- Restoring Mana (specific)

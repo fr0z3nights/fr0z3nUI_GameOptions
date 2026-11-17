@@ -1389,6 +1389,136 @@ do
     f:SetScript("OnEvent", OnEvent)
 end
 
+-- ============================================================================
+-- Int Key Icon (account-wide, default ON)
+-- When enabled, forces the 'Interact Key Icons' display setting to 'Show None'
+-- by zeroing both of its CVars: SoftTargetIconInteract + SoftTargetIconGameObject.
+-- ============================================================================
+
+do
+    local CVAR_NAMES = { "SoftTargetIconInteract", "SoftTargetIconGameObject" }
+
+    local function InitSV()
+        if ns and type(ns._InitSV) == "function" then
+            ns._InitSV()
+        end
+    end
+
+    local function GetAcc()
+        InitSV()
+        return rawget(_G, "AutoGame_Settings") or rawget(_G, "AutoGossip_Settings")
+    end
+
+    local function Normalize()
+        local acc = GetAcc()
+        if type(acc) ~= "table" then
+            return
+        end
+        if type(acc.intKeyIconNoneAcc) ~= "boolean" then
+            acc.intKeyIconNoneAcc = true
+        end
+    end
+
+    local function SetCVarSafe(name, value)
+        if _G.C_CVar and _G.C_CVar.SetCVar then
+            _G.C_CVar.SetCVar(name, value)
+            return true
+        end
+        if _G.SetCVar then
+            _G.SetCVar(name, value)
+            return true
+        end
+        return false
+    end
+
+    local function GetCVarDefaultSafe(name)
+        if _G.C_CVar and _G.C_CVar.GetCVarDefault then
+            local ok, v = pcall(_G.C_CVar.GetCVarDefault, name)
+            if ok and v ~= nil then return tostring(v) end
+        end
+        if _G.GetCVarDefault then
+            local ok, v = pcall(_G.GetCVarDefault, name)
+            if ok and v ~= nil then return tostring(v) end
+        end
+        return nil
+    end
+
+    function ns.GetIntKeyIconCVarSafe(name)
+        name = name or CVAR_NAMES[1]
+        if _G.C_CVar and _G.C_CVar.GetCVar then
+            local ok, v = pcall(_G.C_CVar.GetCVar, name)
+            if ok and v ~= nil then return tostring(v) end
+        end
+        if _G.GetCVar then
+            local ok, v = pcall(_G.GetCVar, name)
+            if ok and v ~= nil then return tostring(v) end
+        end
+        return nil
+    end
+
+    ns.IntKeyIconCVarNames = CVAR_NAMES
+
+    function ns.GetIntKeyIconEnabled()
+        Normalize()
+        local acc = GetAcc()
+        if type(acc) ~= "table" then
+            return true
+        end
+        return acc.intKeyIconNoneAcc and true or false
+    end
+
+    function ns.ApplyIntKeyIconSetting()
+        -- Only enforce while enabled; when off, leave the game setting alone.
+        if ns.GetIntKeyIconEnabled() then
+            for _, name in ipairs(CVAR_NAMES) do
+                if ns.GetIntKeyIconCVarSafe(name) ~= "0" then
+                    SetCVarSafe(name, "0")
+                end
+            end
+        end
+    end
+
+    function ns.SetIntKeyIconEnabled(on)
+        Normalize()
+        local acc = GetAcc()
+        if type(acc) ~= "table" then
+            return
+        end
+        acc.intKeyIconNoneAcc = on and true or false
+        if on then
+            for _, name in ipairs(CVAR_NAMES) do
+                SetCVarSafe(name, "0")
+            end
+        else
+            -- Restore the game's registered defaults once; hands-off afterwards.
+            for _, name in ipairs(CVAR_NAMES) do
+                SetCVarSafe(name, GetCVarDefaultSafe(name) or "1")
+            end
+        end
+    end
+
+    local function OnEvent(_, event, arg1)
+        if event == "ADDON_LOADED" and arg1 == addonName then
+            Normalize()
+            return
+        end
+        if event == "PLAYER_LOGIN" or event == "VARIABLES_LOADED" or event == "PLAYER_ENTERING_WORLD" then
+            ns.ApplyIntKeyIconSetting()
+            -- The client can restore synced CVars late in loading; re-assert shortly after.
+            if _G.C_Timer and _G.C_Timer.After then
+                _G.C_Timer.After(1.0, ns.ApplyIntKeyIconSetting)
+            end
+        end
+    end
+
+    local f = _G.CreateFrame("Frame")
+    f:RegisterEvent("ADDON_LOADED")
+    f:RegisterEvent("PLAYER_LOGIN")
+    f:RegisterEvent("VARIABLES_LOADED")
+    f:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f:SetScript("OnEvent", OnEvent)
+end
+
 -- Switches module
 -- Consolidates:
 -- - fr0z3nUI_GameOptionsTutorial.lua

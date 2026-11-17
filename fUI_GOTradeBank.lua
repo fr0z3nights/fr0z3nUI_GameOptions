@@ -1659,7 +1659,7 @@ local function GetEffectiveKeepScope(itemID)
   return "K"
 end
 
-local AUTO_WARBOUND_GEAR_STORE_TARGET = 3
+local AUTO_WARBOUND_GEAR_STORE_TARGET = 2
 
 local function IsWarboundGearAutoDepositItem(itemID, bag, slot, info, link)
   itemID = tonumber(itemID)
@@ -3251,6 +3251,193 @@ end
 
 local _warbankQueueActive = false
 
+-- Store-scope withdrawals must not burst: pulling every excess item in a single
+-- frame only commits the first move (the server drops the rest while the client
+-- counts them as moved). Pull one stack per step and confirm the warbank count
+-- dropped before pulling the next, mirroring the deposit queue's commit loop.
+-- Returns true when withdrawals were scheduled; onDone(storeMoved, storeLines,
+-- itemsTrimmed) runs at the end either way.
+local function ProcessWarbankStoreWithdrawQueue(warbankBags, storeHave, autoStoreIDs, onDone)
+  onDone = onDone or function() end
+
+  local work = {}
+  if type(warbankBags) == "table" and #warbankBags > 0 and type(storeHave) == "table" then
+    for itemID in pairs(storeHave) do
+      itemID = tonumber(itemID)
+      if itemID and itemID > 0 then
+        local keep = nil
+        local scope = nil
+        if type(autoStoreIDs) == "table" and autoStoreIDs[itemID] == true then
+          keep = AUTO_WARBOUND_GEAR_STORE_TARGET
+          scope = "S"
+        else
+          keep = GetEffectiveKeepAmount(itemID)
+          scope = GetEffectiveKeepScope(itemID)
+        end
+        if keep > 0 and scope == "S" then
+          local have = tonumber(storeHave[itemID])
+          if have == nil then
+            have = CountItemInContainerBags(warbankBags, itemID)
+          end
+          if ((tonumber(have) or 0) - keep) > 0 then
+            work[#work + 1] = { itemID = itemID, keep = keep }
+          end
+        end
+      end
+    end
+  end
+
+  if #work == 0 then
+    onDone(0, {}, 0)
+    return false
+  end
+
+  local storeMoved = 0
+  local movedByItem = {}
+  local storeLines = {}
+  local itemsTrimmed = 0
+  local idx = 1
+  local waitTries = 0
+  local pending = nil -- { beforeHave = n } while a pull awaits server acknowledgement
+
+  local playerBags = GetPlayerBagIDs()
+
+  local function AnyLockedSlotForItem(bags, itemID)
+    if not (C_Container and type(C_Container.GetContainerNumSlots) == "function"
+        and type(C_Container.GetContainerItemInfo) == "function") then
+      return false
+    end
+    for i = 1, #bags do
+      local okN, n = pcall(C_Container.GetContainerNumSlots, bags[i])
+      n = okN and tonumber(n) or 0
+      for slot = 1, n do
+        local ok, info = pcall(C_Container.GetContainerItemInfo, bags[i], slot)
+        if ok and type(info) == "table" and tonumber(info.itemID) == itemID and info.isLocked == true then
+          return true
+        end
+      end
+    end
+    return false
+  end
+
+  local function finish()
+    onDone(storeMoved, storeLines, itemsTrimmed)
+  end
+
+  local function advanceItem(curHave)
+    local w = work[idx]
+    if w then
+      storeHave[w.itemID] = curHave
+      local did = movedByItem[w.itemID] or 0
+      if did > 0 then
+        itemsTrimmed = itemsTrimmed + 1
+        if #storeLines < 15 then
+          storeLines[#storeLines + 1] = tostring(w.itemID) .. " x" .. tostring(did)
+        end
+      end
+    end
+    idx = idx + 1
+    waitTries = 0
+    pending = nil
+  end
+
+  local step
+  step = function()
+    if not IsWarbankOpen() then
+      finish()
+      return
+    end
+    local w = work[idx]
+    if not w then
+      finish()
+      return
+    end
+
+    local have = tonumber(CountItemInContainerBags(warbankBags, w.itemID)) or 0
+
+    if pending then
+      -- Locked slots mean the server has not acknowledged the move yet. Container
+      -- counts update optimistically and cannot be trusted until locks clear:
+      -- rapid pulls "succeed" client-side but the server keeps only one.
+      if (AnyLockedSlotForItem(warbankBags, w.itemID) or AnyLockedSlotForItem(playerBags, w.itemID))
+          and C_Timer and C_Timer.After then
+        waitTries = waitTries + 1
+        if waitTries >= 50 then
+          WarbankDebug("Store withdraw lock timeout item=" .. tostring(w.itemID))
+          Print("Store withdraw timeout (warbank): item " .. tostring(w.itemID) .. " (stopping)")
+          finish()
+          return
+        end
+        C_Timer.After(0.10, step)
+        return
+      end
+
+      if have < pending.beforeHave then
+        local did = pending.beforeHave - have
+        storeMoved = storeMoved + did
+        movedByItem[w.itemID] = (movedByItem[w.itemID] or 0) + did
+        WarbankDebug("Store withdraw committed item=" .. tostring(w.itemID)
+          .. " x" .. tostring(did) .. " have=" .. tostring(have))
+        pending = nil
+        waitTries = 0
+      else
+        -- Count restored after locks cleared: the server rejected the move.
+        w.retries = (tonumber(w.retries) or 0) + 1
+        pending = nil
+        waitTries = 0
+        WarbankDebug("Store withdraw rejected item=" .. tostring(w.itemID)
+          .. " attempt=" .. tostring(w.retries))
+        if w.retries >= 3 then
+          Print("Store withdraw not committing (warbank): item " .. tostring(w.itemID) .. " (skipped)")
+          advanceItem(have)
+          if C_Timer and C_Timer.After then
+            C_Timer.After(0.10, step)
+          else
+            step()
+          end
+          return
+        end
+      end
+    end
+
+    local excess = have - w.keep
+    if excess <= 0 then
+      advanceItem(have)
+      step()
+      return
+    end
+
+    -- One cursor operation (stack) per step; server acknowledgement (item locks
+    -- clearing) gates the next pull.
+    local did, why = WithdrawFromContainerBagsToBags(warbankBags, w.itemID, excess, 1)
+    if why then
+      if tostring(why) == "No bag space" then
+        Print("Store withdraw blocked (warbank): bags are full (free bag space and retry deposit)")
+      else
+        Print("Store withdraw blocked (warbank): " .. tostring(why))
+      end
+      finish()
+      return
+    end
+    did = tonumber(did) or 0
+    if did <= 0 then
+      advanceItem(have)
+      step()
+      return
+    end
+
+    pending = { beforeHave = have }
+    if C_Timer and C_Timer.After then
+      C_Timer.After(0.20, step)
+    else
+      step()
+    end
+  end
+
+  step()
+  return true
+end
+
 local function ProcessWarbankDepositQueue(queue, warbankBags, storeHave, movedLines, autoStoreIDs)
   if not queue or #queue == 0 then
     _warbankQueueActive = false
@@ -3536,80 +3723,28 @@ local function ProcessWarbankDepositQueue(queue, warbankBags, storeHave, movedLi
       return
     end
     if idx > #queue then
-      -- All done, process store scope withdrawals
-      local storeMoved = 0
-      local storeLines = {}
-      if type(warbankBags) == "table" and #warbankBags > 0 then
-        for itemID in pairs(storeHave) do
-          itemID = tonumber(itemID)
-          if itemID and itemID > 0 then
-            local keep = nil
-            local scope = nil
-            if type(autoStoreIDs) == "table" and autoStoreIDs[itemID] == true then
-              keep = AUTO_WARBOUND_GEAR_STORE_TARGET
-              scope = "S"
-            else
-              keep = GetEffectiveKeepAmount(itemID)
-              scope = GetEffectiveKeepScope(itemID)
-            end
-            if keep > 0 and scope == "S" then
-              local have = tonumber(storeHave[itemID])
-              if have == nil then
-                have = CountItemInContainerBags(warbankBags, itemID)
-              end
-              local excess = (have or 0) - keep
-              if excess > 0 then
-                local did, why = WithdrawFromContainerBagsToBags(warbankBags, itemID, excess)
-                if why then
-                  if tostring(why) == "No bag space" then
-                    Print("Store withdraw blocked (warbank): bags are full (free bag space and retry deposit)")
-                  else
-                    Print("Store withdraw blocked (warbank): " .. tostring(why))
-                  end
-                  _warbankQueueActive = false
-                  return
-                end
-                did = tonumber(did) or 0
-                if did > 0 then
-                  storeMoved = storeMoved + did
-                  storeHave[itemID] = (have or 0) - did
-                  if #storeLines < 15 then
-                    storeLines[#storeLines + 1] = tostring(itemID) .. " x" .. tostring(did)
-                  end
-                end
-              end
-            end
+      -- All done, process store scope withdrawals (sequential, commit-confirmed).
+      ProcessWarbankStoreWithdrawQueue(warbankBags, storeHave, autoStoreIDs, function(storeMoved, storeLines, itemsTrimmed)
+        if moved > 0 then
+          Print("Deposited: " .. tostring(moved) .. " item(s)")
+          for i = 1, #movedPreview do
+            Print("  " .. movedPreview[i])
+          end
+          if moved > #movedPreview then
+            Print("  (and " .. tostring(moved - #movedPreview) .. " more)")
           end
         end
-      end
-
-      if moved > 0 then
-        Print("Deposited: " .. tostring(moved) .. " item(s)")
-        for i = 1, #movedPreview do
-          Print("  " .. movedPreview[i])
-        end
-        if moved > #movedPreview then
-          Print("  (and " .. tostring(moved - #movedPreview) .. " more)")
-        end
         if storeMoved > 0 then
-          Print("Withdrew (store): " .. tostring(storeMoved) .. " item(s)")
+          Print("Withdrew (store): " .. tostring(storeMoved) .. " piece(s) across " .. tostring(itemsTrimmed) .. " item(s)")
           for i = 1, #storeLines do
             Print("  " .. storeLines[i])
           end
-          if storeMoved > #storeLines then
-            Print("  (and " .. tostring(storeMoved - #storeLines) .. " more)")
+          if itemsTrimmed > #storeLines then
+            Print("  (and " .. tostring(itemsTrimmed - #storeLines) .. " more item(s))")
           end
         end
-      elseif storeMoved > 0 then
-        Print("Withdrew (store): " .. tostring(storeMoved) .. " item(s)")
-        for i = 1, #storeLines do
-          Print("  " .. storeLines[i])
-        end
-        if storeMoved > #storeLines then
-          Print("  (and " .. tostring(storeMoved - #storeLines) .. " more)")
-        end
-      end
-      _warbankQueueActive = false
+        _warbankQueueActive = false
+      end)
       return
     end
 
@@ -3934,6 +4069,7 @@ local function RunDepositWarband(destWanted)
                 local okW, whyW = WithdrawWarbankPartialStacksToBags(itemID, maxStack)
                 if not okW then
                   Print("Withdraw blocked (warbank): " .. tostring(whyW or "unknown"))
+                  _warbankQueueActive = false
                   return false
                 end
               end
@@ -3993,66 +4129,27 @@ local function RunDepositWarband(destWanted)
   end
 
   do
-    local storeMoved = 0
-    local storeLines = {}
-    if type(warbankBags) == "table" and #warbankBags > 0 then
-      for itemID in pairs(storeHave) do
-        itemID = tonumber(itemID)
-        if itemID and itemID > 0 then
-          local keep = nil
-          local scope = nil
-          if type(autoStoreIDs) == "table" and autoStoreIDs[itemID] == true then
-            keep = AUTO_WARBOUND_GEAR_STORE_TARGET
-            scope = "S"
-          else
-            keep = GetEffectiveKeepAmount(itemID)
-            scope = GetEffectiveKeepScope(itemID)
-          end
-          if keep > 0 and scope == "S" then
-            local have = tonumber(storeHave[itemID])
-            if have == nil then
-              have = CountItemInContainerBags(warbankBags, itemID)
-            end
-            local excess = (have or 0) - keep
-            if excess > 0 then
-              local did, why = WithdrawFromContainerBagsToBags(warbankBags, itemID, excess)
-              if why then
-                if tostring(why) == "No bag space" then
-                  Print("Store withdraw blocked (warbank): bags are full (free bag space and retry deposit)")
-                else
-                  Print("Store withdraw blocked (warbank): " .. tostring(why))
-                end
-                _warbankQueueActive = false
-                return false
-              end
-              did = tonumber(did) or 0
-              if did > 0 then
-                storeMoved = storeMoved + did
-                storeHave[itemID] = (have or 0) - did
-                if #storeLines < 15 then
-                  storeLines[#storeLines + 1] = tostring(itemID) .. " x" .. tostring(did)
-                end
-              end
-            end
-          end
+    local started = ProcessWarbankStoreWithdrawQueue(warbankBags, storeHave, autoStoreIDs, function(storeMoved, storeLines, itemsTrimmed)
+      if storeMoved > 0 then
+        Print("Withdrew (store): " .. tostring(storeMoved) .. " piece(s) across " .. tostring(itemsTrimmed) .. " item(s)")
+        for i = 1, #storeLines do
+          Print("  " .. storeLines[i])
+        end
+        if itemsTrimmed > #storeLines then
+          Print("  (and " .. tostring(itemsTrimmed - #storeLines) .. " more item(s))")
         end
       end
-    end
-
-    if storeMoved > 0 then
-      Print("Withdrew (store): " .. tostring(storeMoved) .. " item(s)")
-      for i = 1, #storeLines do
-        Print("  " .. storeLines[i])
-      end
-      if storeMoved > #storeLines then
-        Print("  (and " .. tostring(storeMoved - #storeLines) .. " more)")
-      end
       _warbankQueueActive = false
+    end)
+    if started then
       return true
     end
   end
 
   -- Nothing left to deposit; run a cleanup pass like BankStack /sort account.
+  -- Clear the busy flag: leaving it latched here silently blocked every later
+  -- deposit run until /reload.
+  _warbankQueueActive = false
   RunDepositCleanupOncePerReset("warbank", TryAutoSortBankPanel, "account", "daily")
   return false
 end
@@ -4149,7 +4246,7 @@ local function FindBestBagSlotForItem(itemID, maxStack)
   return firstEmptyBag, firstEmptySlot
 end
 
-WithdrawFromContainerBagsToBags = function(sourceBags, itemID, wantCount)
+WithdrawFromContainerBagsToBags = function(sourceBags, itemID, wantCount, maxOps)
   if not (C_Container and type(C_Container.GetContainerNumSlots) == "function") then
     return 0, "No container API"
   end
@@ -4158,9 +4255,11 @@ WithdrawFromContainerBagsToBags = function(sourceBags, itemID, wantCount)
   if not itemID or itemID <= 0 then return 0 end
   wantCount = wantCount and math.floor(wantCount) or 0
   if wantCount <= 0 then return 0 end
+  maxOps = tonumber(maxOps)
 
   local maxStack = GetItemMaxStack(itemID)
   local moved = 0
+  local ops = 0
   local lastErr = nil
 
   for i = 1, #sourceBags do
@@ -4171,6 +4270,9 @@ WithdrawFromContainerBagsToBags = function(sourceBags, itemID, wantCount)
     if n and n > 0 then
       for sSlot = 1, n do
         if moved >= wantCount then
+          return moved
+        end
+        if maxOps and ops >= maxOps then
           return moved
         end
 
@@ -4216,6 +4318,7 @@ WithdrawFromContainerBagsToBags = function(sourceBags, itemID, wantCount)
                   lastErr = "Withdraw place was blocked"
                 else
                   moved = moved + take
+                  ops = ops + 1
                 end
               end
             end
@@ -4837,7 +4940,13 @@ LI.StartBankTicker = StartBankTicker
 LI.StopBankTicker = StopBankTicker
 LI.ResetGuildBankQuerySession = ResetGuildBankQuerySession
 LI.SetBankInteractionOpen = function(v) _bankInteractionOpen = (v == true) end
-LI.SetWarbankInteractionOpen = function(v) _warbankInteractionOpen = (v == true) end
+LI.SetWarbankInteractionOpen = function(v)
+  _warbankInteractionOpen = (v == true)
+  if v ~= true then
+    -- Self-heal: a stuck busy flag must never survive the bank closing.
+    _warbankQueueActive = false
+  end
+end
 LI.SetGuildbankInteractionOpen = function(v) _guildbankInteractionOpen = (v == true) end
 LI.GetTaxWarbankOpen = function() return _taxWarbankOpen == true end
 LI.SetTaxWarbankOpen = function(v) _taxWarbankOpen = (v == true) end

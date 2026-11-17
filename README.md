@@ -181,6 +181,12 @@ Convenience buttons:
 - **Remember: ON/OFF** controls whether a picked target is remembered.
 - **Assistant** offers guided help for common setups.
 
+The floating **Arm** button (enabled by **Arm FB** in the Click popout):
+- **Left-click** arms click aliases and clears Bartender's `BT4Button49`/`BT4Button50` for auction macros (out of combat, with an empty cursor). Uses each button's current action slot, including paging.
+- Those slots stay excluded from automatic Situate placement until **Right-click Arm** or **Apply All** restores the saved placements. Saved settings are not changed; a reload also ends the temporary pause.
+- **Right-click** runs Situate's **Apply All**, using the same enabled/overwrite settings.
+- **Right-drag** still moves the button.
+
 ### Macro (Macros + Home)
 This tab is a “macro helper” page: it stores small snippets and helps you generate common utility macros (including a few built-in ones).
 
