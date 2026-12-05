@@ -37,16 +37,19 @@ SetZone("Dalaran, Broken Isles")
 	t.__meta.autocompleteQuest = { 43341,45727, }
 	t[134576] = { text = "Argus Intro Skip", xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Are you sure" }, within = 3, } }
 
-	t = NPC("Awilo Lon'gomba", { 93536 ,})
+	t = NPC("Awilo Lon'gomba", { 93536, })
 	t[ 37943] = { text = "I'm here for cooking training." }
 
-	t = NPC("Holgar Stormaxe", 4311)
+	t = NPC("Holgar Stormaxe", { 4311, })
 	t.__meta.stopIfQuestAvailable = { 44281, }                                  -- Quest Accept before Gossip (First NPCID)
 	t.__meta.stopIfQuestTurnIn = { 43926, }                               		-- Quest TurnIn before Gossip (First NPCID)
 	t.__meta.autocompleteQuest = { 43926, }
 	t[47485] = { text = "I've heard this tale before... <Skip>", xpop = { which = "GOSSIP_CONFIRM", containsAny = { "Are you sure" }, within = 3, } }
 
-	t = NPC("Manapoof", 121602)
+	t = NPC("Katherine Lee", { 93534, })
+	t[ 35883] = { text = "I'm here for cooking training." }
+
+	t = NPC("Manapoof", { 121602, })
 	t[47010] = { prio = 10, text = "Stratholme", qil = { 86839, 86841, } }
 	t[47009] = { prio = 09, text = "Gnomeregan", pcn = "Shadowspiner-Dath'Remar" }
 --  t[47007] = { prio = 09, text = "Wailing Caverns?" }

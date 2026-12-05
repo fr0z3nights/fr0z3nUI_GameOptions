@@ -66,6 +66,9 @@ SetZone("Coiled Isle, Quel'Thalas")
 	t[122661] = { prio = 08, text = "<View goods and repair gear.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
 	t[141839] = { text = "<Recite from the Corrosive Codex.>" } 										-- Corrosive Codex								-- Zah'Ran
 
+	t = NPC("Abaano", { 254446, })
+	t[136933] = { text = "Zawadi sent me. It's safe to go now." }
+
 	t = NPC("Altar of Corrosion", { 269485, })
 	local VIEW_GOSSIP_STATE = GetCharacterCacheKey("AltarCorrosion")											-- Gear Repair/Companion Supplies
 	t[141206] = { prio = 10, text = "<Commune with the altar.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2",  }
@@ -74,6 +77,9 @@ SetZone("Coiled Isle, Quel'Thalas")
 
 	t = NPC("Angry Raider", { 265482, })
 	t[140655] = { text = "Soaking the ground with troll blood?" }										-- Strong Voice (96545) Angry Raider (265482)
+
+	t = NPC("Apothecary Dezi", { 253837, })
+	t[139837] = { text = "<Tell the apothecary what you know about Medic La'una's condition.>" }
 
 	t = NPC("Ata'leki", { 256688, })
 	t[138049] = { prio = 10, text = "<Explain why Ja'bonu sent you.>" }									-- Communing with Ghosts (93851) Ata'leki (256688)
@@ -87,12 +93,19 @@ SetZone("Coiled Isle, Quel'Thalas")
 	t = NPC("Er'inye", { 262880, })
 	t.__meta.stopIfQuestAvailable = { 98428, 97616 }													-- Waits for Quest Accepted (First NPCID Only)
 	t.__meta.stopIfQuestTurnIn = { 97640, 98428, 97616, }												-- Waits for Quest Hand-Ins (First NPCID Only)
-	t[141688] = { prio = 10, text = "<Corrode Spirit [1000]>", currency = { 3448, 1000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
-	t[139674] = { prio = 10, text = "<Corrode Spirit [1500]>", currency = { 3448, 1500 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
-	t[139673] = { prio = 10, text = "<Corrode Spirit [1500]>", currency = { 3448, 1500 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
-	t[139672] = { prio = 10, text = "<Corrode Spirit [2000]>", currency = { 3448, 2000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
-	t[139699] = { prio = 10, text = "<Corrode Spirit [2500]>", currency = { 3448, 2500 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
-	t[139697] = { prio = 10, text = "<Corrode Spirit [3000]>", currency = { 3448, 3000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[141688] = { prio = 10, text = "<Corrode Spirit [ 1000]>", currency = { 3448, 1000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139674] = { prio = 10, text = "<Corrode Spirit [ 1500]>", currency = { 3448, 1500 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139673] = { prio = 10, text = "<Corrode Spirit [ 1500]>", currency = { 3448, 1500 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139672] = { prio = 10, text = "<Corrode Spirit [ 2000]>", currency = { 3448, 2000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139699] = { prio = 10, text = "<Corrode Spirit [ 2500]>", currency = { 3448, 2500 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139697] = { prio = 10, text = "<Corrode Spirit [ 3000]>", currency = { 3448, 3000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139695] = { prio = 10, text = "<Corrode Spirit [ 4000]>", currency = { 3448, 4000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139693] = { prio = 10, text = "<Corrode Spirit [ 5000]>", currency = { 3448, 5000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139691] = { prio = 10, text = "<Corrode Spirit [ 6000]>", currency = { 3448, 6000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139689] = { prio = 10, text = "<Corrode Spirit [ 7000]>", currency = { 3448, 7000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139687] = { prio = 10, text = "<Corrode Spirit [ 8000]>", currency = { 3448, 8000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139685] = { prio = 10, text = "<Corrode Spirit [10000]>", currency = { 3448,10000 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
+	t[139683] = { prio = 10, text = "<Corrode Spirit [12500]>", currency = { 3448,12500 } }				-- The Altar of Corrosion (98428) Altar of Corrosion (269485)
 	t[140085] = { prio = 01, text = "Let me browse your goods." }										-- Vendor Er'inye (262880)
 
 	t = NPC("Eshaye", { 256677, 258793, })
@@ -113,6 +126,8 @@ SetZone("Coiled Isle, Quel'Thalas")
 	t[140651] = { text = "Why would we starve when there are roots in de ground?" }						-- Root of Survival (96543) Hungry Villager (269367)
 
 	t = NPC("Jan'sari the Watchful", { 268228, })
+	t.__meta.stopIfQuestAvailable = { 97141,97382,97383,97384,97670,97672,97673, }						-- Waits for Quest Accepted (First NPCID Only)
+	t.__meta.stopIfQuestTurnIn = { 97141,97382,97383,97384,97670,97672,97673, }							-- Waits for Quest Hand-Ins (First NPCID Only)
 	t[141342] = { text = "Can I see the Renown items you have for sale?" }								-- Renown Quartermaster Jan'sari the Watchful (268228)
 
 	t = NPC("Jaz'di Wiseman", { 255843, })
@@ -120,6 +135,11 @@ SetZone("Coiled Isle, Quel'Thalas")
 
 	t = NPC("Je'lana", { 256929, })
 	t[138191] = { text = "<Explain why Ja'bonu sent you.>" }											-- Communing with Ghosts (93851) Je'lana (256929)
+
+	t = NPC("Jelvik", { 260710, })
+	t[138826] = { text = "What would you like me to tell her?" }
+	t[138829] = { text = "Why do you think?" }
+	t[138831] = { text = "Ofi requests you no longer bother her." }
 
 	t = NPC("Kehiah", { 265476, 265668, })
 	t[140619] = { text = "I'm ready to hear your story." }												-- Living Legend (96523) Kehiah (265476)
@@ -141,6 +161,10 @@ SetZone("Coiled Isle, Quel'Thalas")
 	t[138038] = { prio = 10, text = "<Explain why Ja'bonu sent you.>" }									-- Communing with Ghosts (93851) Mab'jul (256686)
 	t[138019] = { prio = 01, text = "Let me browse your goods." }										-- Vendor Mab'jul (256686)
 
+	t = NPC("Medic La'una", { 263621, })
+	t[139834] = { text = "<Examine Medic La'una.>", close = true, }
+	t[140267] = { text = "<Examine Medic La'una again.>", close = true, }
+
 	t = NPC("Orweyna", { 253514, 256436, })
 	t[138330] = { text = "<Ask Orweyna to share what happened in the Den of Echoes.>" }					-- Words to Hear (93454) Orweyna (253514)
 	t[138956] = { text = "Go on." }																		-- The Glint of History (92925) Orweyna (253514)
@@ -149,6 +173,10 @@ SetZone("Coiled Isle, Quel'Thalas")
 
 	t = NPC("Raz'taka", { 259374, })
 	t[138362] = { text = "<Take the cure.>" }															-- Delay the Venom (92931) Raz'taka (259374)
+
+	t = NPC("Scout Oma'ema", { 263618, })
+	t[140217] = { text = "<Let Oma'ema know what your examination revealed.>", close = true, }
+	t[140269] = { text = "<Let Oma'ema know that it did not work and that you'll continue looking for a cure.>", close = true, }
 
 	t = NPC("Skull of Er'inye", { 272751, })
 	t[141823] = { text = "Let me browse your goods." }													-- Vendor Skull of Er'inye (272751)
@@ -159,6 +187,9 @@ SetZone("Coiled Isle, Quel'Thalas")
 	t[140650] = { text = "Dat's where I want to go. My thanks." }										-- Strong Mind (96541) Sly Fox (265483)
 	t[140657] = { text = "I never needed it. Keep it for yourself." }									-- Strong Heart (96546) Sly Fox (265667)
 	t[140656] = { text = "Why didn't you say so? Let me think of a third boon." }						-- Strong Heart (96546) Sly Fox (265667)
+
+	t = NPC("Sprinter Jahka", { 265014, })
+	t[139845] = { text = "<Begin the obstacle course.>" }
 
 	t = NPC("Tak'lejo", { 257803, })
 	t[138258] = { text = "<Invite the Shadowpine elder to be heard.>" }									-- Words to Hear (93454) Tak'lejo (257803)
@@ -173,6 +204,10 @@ SetZone("Coiled Isle, Quel'Thalas")
 
 	t = NPC("Warleader Abdumati", { 262798, })
 	t[141865] = { text = "What's the situation?" }														-- The Vaults of Atal'Utek: Altar if Fabgs (93417) Warleader Abdumati (262798)
+
+	t = NPC("Wa'kani", { 254447,255978, })
+	t[136934] = { text = "Zawadi sent me. It's safe to go now." }
+	t[137271] = { text = "Let's return to Zawadi." }
 
 	t = NPC("Ya'lami", { 258904, })
 	t[138134] = { text = "Let me browse your goods." }													-- Vendor Ya'lami (258904)
@@ -196,9 +231,9 @@ SetZone("Eversong Woods, Eastern Kingdoms")
 
 
 
-	t = MAP("DELV: The Labyrinth of Kindo'jan", { 2647, })
-	t.__meta.stopIfQuestTurnIn = { 98951,98960,98961,98962,98963, }											-- First NPCID, Stops Gossip until quest is accepted
-	t.__meta.stopIfQuestAvailable = { 98951,98960,98961,98962,98963, }										-- First NPCID, Stops Gossip until quest is accepted
+	t = MAP("DELV: The Labyrinth of Kindo'jan", { 2647, 2648, })
+	t.__meta.stopIfQuestTurnIn = { 98951,98959,98960,98961,98962,98963, }								-- First NPCID, Stops Gossip until quest is accepted
+	t.__meta.stopIfQuestAvailable = { 98951,98959,98960,98961,98962,98963, }							-- First NPCID, Stops Gossip until quest is accepted
 	t[139659] = { text = "Labyrinth Story", }															-- Restless Dead
 	t[141655] = { text = "Labyrinth Story", }															-- Reins of the Warlord
 	t[141931] = { text = "Leave Labyrinth", prSel = "Are you sure you want to leave?" }					-- Leave, not confirmed in case of accidental click.
@@ -613,6 +648,9 @@ SetZone("Harandar, Eastern Kingdoms")
 	t = NPC("Ney'leia", { 242684, })
 	t[133929] = { text = "I'm ready. Let's go." }														-- Late Bloomers (90537) Ney'leia (242684)
 
+	t = NPC("Nu'lan", { 251172, })
+	t[135646] = { text = "<Offer your aid as a witness and a guide.>" }
+
 	t = NPC("Oorla", { 237866, })
 	t[133721] = { text = "It's safe to return to the village." }										-- To Har'athir (86900)          Oorla (237866)
 
@@ -738,10 +776,11 @@ SetZone("Quel'Danas, Eastern Kingdoms")
 	t = NPC("Lathraxion", { 236657, })
 	t[132514] = { text = "The Vanguard rallies at Sunstrider Rise." }									-- Champions of Quel'Danas (68770)  Lathraxion (236657)
 
-	t = NPC("Magister Umbric", { 235395, 234148, 244579, })
+	t = NPC("Magister Umbric", { 235395,234148,244579,262269, })
 	t[131939] = { text = "<Tell Umbric you'd like to enter Magiers' Terrace.>" }						-- Magisters' Terrace: Homecoming (86543) Magister Umbric (235395)
 	t[135804] = { text = "<Tell Umbric you'd like to enter Magiers' Terrace.>" }						-- Magisters' Terrace: Homecoming (86543) Magister Umbric (234148)
 	t[133846] = { text = "Liadrin awaits you at the Darkwell." }										-- In Times of Need (90862)  Magister Umbric (244579)
+	t[138179] = { text = "<Check on Arator.>" }
 
 	t = NPC("Mehlar Dawnblade", { 248321, })
 	t[134854] = { text = "This is Uther's kit from his work as a healer...", close = true }				-- Relinquishing Relics (86902)  Mehlar Dawnblade (248321)
@@ -1233,7 +1272,7 @@ SetZone("Zul'Aman, Eastern Kingdoms")
 	t[140495] = { text = "Grant me some Valeera", 	prSel = "Dundun Grants Val Rep",	when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2", replvl = {2744,"<=",79,} }
 	t[140126] = { text = "Grant me some Undercoin",	prSel = "Dundun Grants Undercoin",	when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt3" }
 	t[140496] = { text = "Grant me some Voidlight",	prSel = "Dundun Grants Voidlight",	when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt3" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
-	local VIEW_GOSSIP_STATE = GetCharacterCacheKey("Delve:2535")											-- Gear Repair/Companion Supplies
+	local VIEW_GOSSIP_STATE = GetCharacterCacheKey("Delve:2535")										-- Gear Repair/Companion Supplies
 	t[140227] = { text = "<View companion supplies.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2" }
 	t[122661] = { text = "<View goods and repair gear.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
 	t[141839] = { text = "<Recite from the Corrosive Codex.>" } 										-- Corrosive Codex								-- Zah'Ran
@@ -1249,7 +1288,7 @@ SetZone("Zul'Aman, Eastern Kingdoms")
 	t[140495] = { text = "Grant me some Valeera", 	prSel = "Dundun Grants Val Rep",	when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2", replvl = {2744,"<=",79,} }
 	t[140126] = { text = "Grant me some Undercoin",	prSel = "Dundun Grants Undercoin",	when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt3" }
 	t[140496] = { text = "Grant me some Voidlight",	prSel = "Dundun Grants Voidlight",	when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt3" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
-	local VIEW_GOSSIP_STATE = GetCharacterCacheKey("Delve:2503")											-- Gear Repair/Companion Supplies
+	local VIEW_GOSSIP_STATE = GetCharacterCacheKey("Delve:2503")										-- Gear Repair/Companion Supplies
 	t[140227] = { text = "<View companion supplies.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2" }
 	t[122661] = { text = "<View goods and repair gear.>", when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
 	t[141839] = { text = "<Recite from the Corrosive Codex.>" } 										-- Corrosive Codex								-- Zah'Ran
@@ -1355,8 +1394,8 @@ SetZone("Zul'Aman, Eastern Kingdoms")
 	t[134622] = { text = "What's going on here?" }														-- Seeking Shadra (91408) Mixer Jamanga (247254)
 
 	t = NPC("Magovu", { 240279, })
-	t.__meta.stopIfQuestAvailable = { 97625, }															-- First NPCID, Stops Gossip until quest is accepted
-	t.__meta.stopIfQuestTurnIn = { 92386, 94813, 97625, }												-- First NPCID, Stops Gossip until quest is accepted
+	t.__meta.stopIfQuestAvailable = { 92387,92388,97625, }												-- First NPCID, Stops Gossip until quest is accepted
+	t.__meta.stopIfQuestTurnIn    = { 92386,93566,94813,97625, }										-- First NPCID, Stops Gossip until quest is accepted
 	t[135605] = { text = "Can I see the Renown items you have for sale?" }								-- Vendor () Magovu (240279)
 
 	t = NPC("Namaji", { 240975, })
@@ -1364,6 +1403,11 @@ SetZone("Zul'Aman, Eastern Kingdoms")
 
 	t = NPC("Old Koko", { 255185, })
 	t[137130] = { text = "Train Me", }																	-- Fishing Trainer () Old Koko (255185)
+
+	t = NPC("Packpeddle of War", { 258213, })
+	local VIEW_GOSSIP_STATE = GetCharacterCacheKey("NPC:258213")											-- Gear Repair/Companion Supplies
+	t[137866] = { text = "Blessing: Berserker",	prSel = "Next Open Repair Equipment",	when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt1" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt2" }
+	t[137865] = { text = "Repair Equipment.",	prSel = "Next Open Berserker Blessing",	when = function() return GetViewGossipState(VIEW_GOSSIP_STATE) == "Opt2" end, cacheKey = VIEW_GOSSIP_STATE, cacheValue = "Opt1" }
 
 	t = NPC("Ri'kari", { 255907, })
 	t[137188] = { text = "<Tell Ri'kari you're ready...>" }												-- The Final Exam (93051)   Ri'kari (255907)

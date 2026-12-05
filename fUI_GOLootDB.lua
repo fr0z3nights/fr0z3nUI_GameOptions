@@ -39,13 +39,14 @@ end
 fr0z3nUI_LootItDB = fr0z3nUI_LootItDB or {}
 
 fr0z3nUI_LootIt_AddonAliases = fr0z3nUI_LootIt_AddonAliases or {
-    [267649] = { text = "Boon1 Test", ignore = true }, -- ignore state lives with the alias seed
-    [260911] = { text = "Boon2 Test", ignore = true }, -- ignore state lives with the alias seed
-    [260879] = { text = "Boon3 Test", ignore = true }, -- ignore state lives with the alias seed
-    [260878] = { text = "Boon4 Test", ignore = true }, -- ignore state lives with the alias seed
+    [267649] = { text = "Boon1 Test", 		ignore = true }, -- ignore state lives with the alias seed
+    [260911] = { text = "Boon2 Test", 		ignore = true },
+    [260879] = { text = "Boon3 Test", 		ignore = true },
+    [260878] = { text = "Boon4 Test", 		ignore = true },
+    [238964] = { text = "Stolen Equipment", ignore = true },
     [116415] = "TW Token", -- Timewarped Badge
     [ 67151] = "Poseidus", -- Reins of Poseidus
-    [ 71096] = { text = "DM Test", ignore = true }, -- ignore state lives with the alias seed
+    [ 71096] = { text = "DM Test", 			ignore = true },
   -- Add itemID aliases here (not currencies).
 }
 
