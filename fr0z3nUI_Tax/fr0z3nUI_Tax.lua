@@ -159,6 +159,14 @@ do
     db.tax = (type(db.tax) == "table") and db.tax or {}
     local t = db.tax
 
+    local cdb = CHARDB or (_G and rawget(_G, "fr0z3nUI_LootItCharDB"))
+    local legacyTax = (type(cdb) == "table" and type(cdb.tax) == "table") and cdb.tax or nil
+    if t.debug == nil then
+      t.debug = (legacyTax and legacyTax.debug == true) and true or false
+    end
+    t.debug = (t.debug == true)
+    if legacyTax then legacyTax.debug = nil end
+
     t.ldbDisplay = (type(t.ldbDisplay) == "table") and t.ldbDisplay or {}
     if t.ldbDisplay.player == nil then t.ldbDisplay.player = true end
     if t.ldbDisplay.guild == nil then t.ldbDisplay.guild = true end
@@ -639,9 +647,6 @@ do
     if cfg.warBankAllowWithdraw == nil then cfg.warBankAllowWithdraw = true end
     cfg.warBankAllowWithdraw = (cfg.warBankAllowWithdraw == true)
 
-    if ct.debug == nil then ct.debug = false end
-    ct.debug = (ct.debug == true)
-
     if ct.showOwedSilverCopper == nil then ct.showOwedSilverCopper = false end
     ct.showOwedSilverCopper = (ct.showOwedSilverCopper == true)
 
@@ -683,8 +688,8 @@ do
   end
 
   local function IsTaxDebugEnabled()
-    local ct = EnsureCharTaxDB()
-    return (type(ct) == "table") and (ct.debug == true)
+    local t = EnsureTaxDB()
+    return (type(t) == "table") and (t.debug == true)
   end
 
   -- Expose for other modules (core) to gate debug prints.
@@ -1403,14 +1408,17 @@ do
 
   local function PrintTaxAutoDeposit(cfg, bankName, toPayCopper, info)
     if type(cfg) ~= "table" then return end
-    if cfg.quiet == true then return end
-    if not (cfg.bankPrintEnabled == true) then return end
+    local unconfirmed = info and info.noConfirmedDeposit == true
+    if not unconfirmed then
+      if cfg.quiet == true then return end
+      if not (cfg.bankPrintEnabled == true) then return end
+    end
 
-    local mode = GetBankPrintMode(cfg)
+    local mode = unconfirmed and "detail" or GetBankPrintMode(cfg)
     if mode == "off" then return end
 
     local copper = math.floor(tonumber(toPayCopper) or 0)
-    if copper <= 0 then return end
+    if copper < 0 or (copper == 0 and not unconfirmed) then return end
 
     if mode == "basic" then
       return PrintBankMove(cfg, copper, "deposited to", bankName)
@@ -1467,9 +1475,10 @@ do
       -- Compact output:
       --  Name: GB/WB Deposit <paidToOwed> / <owed> Owed
       --  (optional) Name: GB/WB Deposit <totalMoneyMinusOwed> - <paidToXS> XS
-      Print(name .. bankShort .. " Deposit  " .. FormatGoldOnly(payToOwed) .. " / " .. FormatGoldOnly(owed) .. " Owed")
+      local suffix = unconfirmed and " (no confirmed deposit)" or ""
+      Print(name .. bankShort .. " Deposit  " .. FormatGoldOnly(payToOwed) .. " / " .. FormatGoldOnly(owed) .. " Owed" .. suffix)
 
-      if xsOn and payToXS > 0 then
+      if not unconfirmed and xsOn and payToXS > 0 then
         local totalMoney = math.floor(tonumber(info and info.totalMoney) or 0) -- full pre-deposit snapshot
         if totalMoney < 0 then totalMoney = 0 end
         local totalMoneyMinusOwed = math.floor(totalMoney - payToOwed)
@@ -1659,11 +1668,43 @@ do
     end
   end
 
+  local function IsGuildBankOpenForPayment()
+    if not state.guildBankOpen then return false end
+    if standaloneMode then return true end
+    local f = _G and rawget(_G, "GuildBankFrame")
+    return (f and f.IsShown and f:IsShown()) and true or false
+  end
+
   local function TryPayGuildBank(isAuto)
+    local function GuildDbg(line)
+      TaxDbg(nil, "Guild bank pay: " .. line)
+    end
+    GuildDbg("check (auto=" .. tostring(isAuto == true) .. ", trackedOpen=" .. tostring(state.guildBankOpen == true) .. ")")
+    if not IsGuildBankOpenForPayment() then
+      local f = _G and rawget(_G, "GuildBankFrame")
+      GuildDbg("skip (bank not ready: frameExists=" .. tostring(f ~= nil)
+        .. ", frameShown=" .. tostring((f and f.IsShown and f:IsShown()) and true or false) .. ")")
+      return
+    end
+    if state._guildDepositPending then
+      GuildDbg("skip (deposit already pending, sent=" .. tostring(state._guildDepositPending.sent == true) .. ")")
+      return
+    end
+    local openToken = state._guildBankOpenToken
     local scope, cfg, bal = GetActiveScopeCfgAndBal()
-    if type(cfg) ~= "table" then return end
-    if type(bal) ~= "table" then return end
-    if cfg.guildBankEnabled ~= true then return end
+    GuildDbg("scope=" .. tostring(scope))
+    if type(cfg) ~= "table" then
+      GuildDbg("skip (configuration unavailable)")
+      return
+    end
+    if type(bal) ~= "table" then
+      GuildDbg("skip (owed balance unavailable)")
+      return
+    end
+    if cfg.guildBankEnabled ~= true then
+      GuildDbg("skip (guildBankEnabled=false)")
+      return
+    end
 
     AccrueBorrowedInterest(bal)
 
@@ -1671,11 +1712,13 @@ do
       -- No guild = no tax.
       local guildKey = select(1, GetCurrentGuildKeyAndName())
       if not guildKey then
+        GuildDbg("skip (guild identity unavailable)")
         return
       end
     end
 
     if isAuto and not (cfg.autoPayOnGuildBankOpen == true) then
+      GuildDbg("skip (autoPayOnGuildBankOpen=false)")
       return
     end
 
@@ -1727,6 +1770,9 @@ do
     local function CanDeposit()
       if type(CanDepositGuildBankMoney) == "function" then
         local ok, can = pcall(CanDepositGuildBankMoney)
+        if not ok then
+          return false, "Tax deposit failed: " .. tostring(can)
+        end
         if ok and can == false then
           return false, "Tax deposit failed: cannot deposit to guild bank."
         end
@@ -1738,6 +1784,11 @@ do
     end
 
     local function DoDeposit()
+      if not IsGuildBankOpenForPayment() or state._guildBankOpenToken ~= openToken
+          or state._guildDepositPending then
+        GuildDbg("skip (deposit step: bank closed, session changed, or request pending)")
+        return
+      end
       local xsEnabled = (cfg.guildBankXS == true)
       local dueTax = math.floor(tonumber(bal.dueTax) or 0)
       local dueBorrowed = math.floor(tonumber(bal.dueBorrowed) or 0)
@@ -1757,7 +1808,13 @@ do
       local duePayBorrowed = suppressBorrowedRepay and 0 or dueBorrowed
       local duePayable = dueTax + duePayBorrowed
       local dueFull = dueTax + dueBorrowed
-      if duePayable <= 0 and not xsEnabled then return end
+      GuildDbg("owedTax=" .. tostring(dueTax) .. ", owedBorrowed=" .. tostring(dueBorrowed)
+        .. ", payable=" .. tostring(duePayable) .. ", XS=" .. tostring(xsEnabled)
+        .. ", borrowedRepaySuppressed=" .. tostring(suppressBorrowedRepay) .. " (copper)")
+      if duePayable <= 0 and not xsEnabled then
+        GuildDbg("skip (nothing payable and XS off)")
+        return
+      end
 
       -- XS: only pay excess above MinGold + owed.
       local warDue = 0
@@ -1777,7 +1834,7 @@ do
 
       local okCan, why = CanDeposit()
       if not okCan then
-        if IsTaxDebugEnabled() and not (cfg.quiet == true) and why then Print(why) end
+        if why then Print(why) end
         return
       end
 
@@ -1827,51 +1884,112 @@ do
         toPay = maxPay
       end
       toPay = math.floor(tonumber(toPay) or 0)
+      GuildDbg("money=" .. tostring(money) .. ", min=" .. tostring(minCopper)
+        .. ", excessMin=" .. tostring(excessMinCopper) .. ", available=" .. tostring(available)
+        .. ", toPay=" .. tostring(toPay) .. " (copper)")
       if toPay <= 0 then
+        GuildDbg("skip (no deposit within configured gold limits)")
         if IsTaxDebugEnabled() and (not isAuto) and (not (cfg.quiet == true)) and minCopper > 0 then
           Print("Tax deposit skipped: below Min Gold.")
         end
         return
       end
 
-      C_Timer.After(0.30, function()
-        state._pendingGuildDeltas = (type(state._pendingGuildDeltas) == "table") and state._pendingGuildDeltas or {}
-        PushPendingDelta(state._pendingGuildDeltas, -toPay)
-        local ok = pcall(DepositGuildBankMoney, toPay)
-        if ok then
-          ApplyBankDeltaToCaches("guild", -toPay)
-          local payToDue = toPay
-          if payToDue > duePayable then payToDue = duePayable end
-
-          local payTax = payToDue
-          if payTax > dueTax then payTax = dueTax end
-          local remain = payToDue - payTax
-          local payBorrowed = suppressBorrowedRepay and 0 or remain
-          if payBorrowed > dueBorrowed then payBorrowed = dueBorrowed end
-
-          bal.dueTax = math.floor(dueTax - payTax)
-          bal.dueBorrowed = math.floor(dueBorrowed - payBorrowed)
-          if bal.dueTax < 0 then bal.dueTax = 0 end
-          if bal.dueBorrowed < 0 then bal.dueBorrowed = 0 end
-          bal.due = bal.dueTax + bal.dueBorrowed
-          bal.paidToDate = math.floor((tonumber(bal.paidToDate) or 0) + toPay)
-          PrintTaxAutoDeposit(cfg, "Guild Bank", toPay, {
-            totalMoney = money,
-            owedTax = dueTax,
-            owedBorrowed = dueBorrowed,
+      local pending = {}
+      state._guildDepositPending = pending
+      GuildDbg("deposit scheduled in 0.30s")
+      pending.fail = function(reason, noConfirmedDeposit)
+        if state._guildDepositPending ~= pending then return end
+        state._guildDepositPending = nil
+        if noConfirmedDeposit then
+          PrintTaxAutoDeposit(cfg, "Guild Bank", 0, {
             owed = dueFull,
-            xsEnabled = xsEnabled,
-            payToOwed = payToDue,
-            extra = extra,
-            minCopper = minCopper,
-            available = available,
-            totalOwed = totalOwed,
+            noConfirmedDeposit = true,
           })
-          RequestUIRefresh()
         else
-          if IsTaxDebugEnabled() and not (cfg.quiet == true) then Print("Tax deposit failed.") end
-          RequestUIRefresh()
+          Print(reason)
         end
+        RequestUIRefresh()
+      end
+      pending.confirm = function()
+        if state._guildDepositPending ~= pending then return end
+        state._guildDepositPending = nil
+        GuildDbg("deposit confirmed by player-money debit: " .. tostring(toPay) .. " copper")
+        CacheGuildBankMoneyFromAPI()
+        local payToDue = toPay
+        if payToDue > duePayable then payToDue = duePayable end
+
+        local payTax = payToDue
+        if payTax > dueTax then payTax = dueTax end
+        local remain = payToDue - payTax
+        local payBorrowed = suppressBorrowedRepay and 0 or remain
+        if payBorrowed > dueBorrowed then payBorrowed = dueBorrowed end
+
+        bal.dueTax = math.floor((tonumber(bal.dueTax) or 0) - payTax)
+        bal.dueBorrowed = math.floor((tonumber(bal.dueBorrowed) or 0) - payBorrowed)
+        if bal.dueTax < 0 then bal.dueTax = 0 end
+        if bal.dueBorrowed < 0 then bal.dueBorrowed = 0 end
+        bal.due = bal.dueTax + bal.dueBorrowed
+        bal.paidToDate = math.floor((tonumber(bal.paidToDate) or 0) + toPay)
+        PrintTaxAutoDeposit(cfg, "Guild Bank", toPay, {
+          totalMoney = money,
+          owedTax = dueTax,
+          owedBorrowed = dueBorrowed,
+          owed = dueFull,
+          xsEnabled = xsEnabled,
+          payToOwed = payToDue,
+          extra = extra,
+          minCopper = minCopper,
+          available = available,
+          totalOwed = totalOwed,
+        })
+        RequestUIRefresh()
+      end
+      C_Timer.After(0.30, function()
+        if state._guildDepositPending ~= pending then return end
+        if not IsGuildBankOpenForPayment() or state._guildBankOpenToken ~= openToken then
+          pending.fail("Tax deposit cancelled: guild bank closed before the request.")
+          return
+        end
+        local okCanNow, whyNow = CanDeposit()
+        if not okCanNow then
+          pending.fail(whyNow)
+          return
+        end
+        money = math.floor(tonumber(GetMoney and GetMoney() or 0) or 0)
+        if money - toPay < minCopper then
+          pending.fail("Tax deposit cancelled: insufficient gold above Min Gold.")
+          return
+        end
+        pending.startMoney = money
+        pending.amount = toPay
+        pending.sent = true
+        GuildDbg("sending deposit request: " .. tostring(toPay) .. " copper")
+        local ok, err = pcall(DepositGuildBankMoney, toPay)
+        if not ok then
+          pending.fail("Tax deposit failed: " .. tostring(err))
+          return
+        end
+        -- The API has no success result; PLAYER_MONEY must acknowledge the debit.
+        C_Timer.After(3, function()
+          if state._guildDepositPending ~= pending then return end
+          local nowMoney = math.floor(tonumber(GetMoney and GetMoney() or 0) or 0)
+          -- Requests sent right after another interaction (e.g. mailbox) closes can be ignored server-side.
+          -- Retry once per bank session, only when no gold left the bags.
+          if nowMoney == pending.startMoney and state._guildDepositRetryToken ~= openToken
+              and IsGuildBankOpenForPayment() and state._guildBankOpenToken == openToken then
+            state._guildDepositRetryToken = openToken
+            state._guildDepositPending = nil
+            GuildDbg("deposit not confirmed (no debit); retrying in 1.00s")
+            C_Timer.After(1, function()
+              if IsGuildBankOpenForPayment() and state._guildBankOpenToken == openToken then
+                TryPayGuildBank(isAuto)
+              end
+            end)
+            return
+          end
+          pending.fail(nil, true)
+        end)
       end)
     end
 
@@ -2317,6 +2435,8 @@ do
     state._manualPrevMoney = nil
     state._manualPrevMoneyWar = nil
     state._pendingGuildDeltas = nil
+    state._guildDepositPending = nil
+    state._guildBankOpenToken = (tonumber(state._guildBankOpenToken) or 0) + 1
     state._pendingWarbankDeltas = nil
     state._warbankCanDepositRetryToken = nil
   end
@@ -2431,6 +2551,10 @@ do
     local it = (Enum and Enum.PlayerInteractionType) and Enum.PlayerInteractionType or nil
     if not it then return end
 
+    if not isShow and interactionType ~= it.GuildBanker and type(GetTime) == "function" then
+      state._otherInteractionHideAt = tonumber(GetTime()) or 0
+    end
+
     if interactionType == it.MailInfo then
       if isShow then
         state.mail.open = true
@@ -2466,39 +2590,7 @@ do
       if IsTaxDebugEnabled() then
         Print("Tax interaction: GuildBanker " .. ((isShow and "show") or "hide"))
       end
-      local wasOpen = (state.guildBankOpen == true)
-      state.guildBankOpen = (isShow == true)
-      if state.guildBankOpen then
-        if not wasOpen then
-          state._manualPrevMoney = math.floor(tonumber(GetMoney and GetMoney() or 0) or 0)
-          state._pendingGuildDeltas = {}
-        end
-
-        -- Seed cached money (used for XS balancing).
-        CacheGuildBankMoneyFromAPI()
-      else
-        if wasOpen and state._manualPrevMoney ~= nil then
-          local nowMoney = math.floor(tonumber(GetMoney and GetMoney() or 0) or 0)
-          local delta = nowMoney - math.floor(tonumber(state._manualPrevMoney) or 0)
-          if delta ~= 0 then
-            ApplyBankDeltaToCaches("guild", delta)
-          end
-        end
-        -- Best-effort close snapshot while the APIs may still be warm.
-        CacheGuildBankMoneyFromAPI()
-        state._manualPrevMoney = nil
-        state._pendingGuildDeltas = {}
-      end
-      if isShow and not wasOpen then
-        -- Guild bank APIs/permissions can be briefly unavailable on the first frame.
-        -- A small delay here makes auto-pay/borrow consistent across client paths.
-        if C_Timer and C_Timer.After then
-          C_Timer.After(0.25, function() TryPayGuildBank(true) end)
-        else
-          TryPayGuildBank(true)
-        end
-      end
-      RequestUIRefresh()
+      Tax.OnGuildBankFrame(isShow)
       return
     end
 
@@ -2554,12 +2646,17 @@ do
     end
     if state.guildBankOpen then
       if not wasOpen then
+        state._guildBankOpenToken = (tonumber(state._guildBankOpenToken) or 0) + 1
         state._manualPrevMoney = math.floor(tonumber(GetMoney and GetMoney() or 0) or 0)
         state._pendingGuildDeltas = {}
       end
 
       CacheGuildBankMoneyFromAPI()
     else
+      local pending = state._guildDepositPending
+      if pending and not pending.sent then
+        pending.fail("Tax deposit cancelled: guild bank closed before the request.")
+      end
       if wasOpen and state._manualPrevMoney ~= nil then
         local nowMoney = math.floor(tonumber(GetMoney and GetMoney() or 0) or 0)
         local delta = nowMoney - math.floor(tonumber(state._manualPrevMoney) or 0)
@@ -2572,8 +2669,24 @@ do
       state._pendingGuildDeltas = {}
     end
     if state.guildBankOpen and not wasOpen then
+      local token = state._guildBankOpenToken
+      -- Give a just-closed interaction (mailbox/merchant) time to settle server-side before depositing.
+      local delay = 0.25
+      local now = (type(GetTime) == "function") and (tonumber(GetTime()) or 0) or 0
+      local sinceHide = now - (tonumber(state._otherInteractionHideAt) or -100)
+      if state.mail.open or state.merchant.open or sinceHide < 1.5 then
+        delay = 1.50
+      end
+      TaxDbg(nil, "Guild bank pay: auto-check scheduled in " .. string.format("%.2f", delay) .. "s (session=" .. tostring(token)
+        .. ", mailOpen=" .. tostring(state.mail.open == true) .. ", merchantOpen=" .. tostring(state.merchant.open == true) .. ")")
       if C_Timer and C_Timer.After then
-        C_Timer.After(0.25, function() TryPayGuildBank(true) end)
+        C_Timer.After(delay, function()
+          if state.guildBankOpen and state._guildBankOpenToken == token then
+            TryPayGuildBank(true)
+          else
+            TaxDbg(nil, "Guild bank pay: auto-check cancelled (bank closed or session changed)")
+          end
+        end)
       else
         TryPayGuildBank(true)
       end
@@ -2582,15 +2695,13 @@ do
   end
 
   -- Classic guild bank frame events bridging.
-  -- The core may also be tracking InteractionManager GuildBanker state; pass that in to avoid double-triggering.
+  -- Deduplicate against Tax's own state, not a possibly stale InteractionManager flag.
   function Tax.OnGuildBankFrameClassicEvent(event, interactionManagerGuildBankOpen)
     if IsTaxDebugEnabled() then
       Print("Tax guild bank classic: " .. tostring(event) .. " (imOpen=" .. tostring(interactionManagerGuildBankOpen == true) .. ")")
     end
     if event == "GUILDBANKFRAME_OPENED" then
-      if not (interactionManagerGuildBankOpen == true) then
-        Tax.OnGuildBankFrame(true)
-      end
+      Tax.OnGuildBankFrame(true)
       return
     end
     if event == "GUILDBANKFRAME_CLOSED" then
@@ -2693,13 +2804,19 @@ do
       if not shown then
         return
       end
-      state.guildBankOpen = true
+      Tax.OnGuildBankFrame(true)
     end
     TryPayGuildBank(false)
   end
 
   function Tax.OnPlayerMoney()
     local money = math.floor(tonumber(GetMoney and GetMoney() or 0) or 0)
+    local guildDepositConfirmed = false
+    local pending = state._guildDepositPending
+    if pending and pending.sent and money == pending.startMoney - pending.amount then
+      guildDepositConfirmed = true
+      pending.confirm()
+    end
 
     -- Keep the player-gold segment live for all money deltas, not only bank flows.
     UpdateTaxLDBText()
@@ -2723,7 +2840,9 @@ do
     end
 
     -- Guild bank manual moves.
-    if state.guildBankOpen == true and state._manualPrevMoney ~= nil then
+    if guildDepositConfirmed and state.guildBankOpen then
+      state._manualPrevMoney = money
+    elseif state.guildBankOpen == true and state._manualPrevMoney ~= nil then
       local delta = money - math.floor(tonumber(state._manualPrevMoney) or 0)
       if delta ~= 0 then
         state._manualPrevMoney = money

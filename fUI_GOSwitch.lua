@@ -1623,6 +1623,78 @@ do
         return nil
     end
 
+    local function FormatReputationProgress(value, minimum, maximum)
+        if type(value) ~= "number" or type(minimum) ~= "number"
+            or type(maximum) ~= "number" or maximum <= minimum then
+            return nil
+        end
+        local current = math.max(0, value - minimum)
+        local total = maximum - minimum
+        local formatNumber = type(BreakUpLargeNumbers) == "function" and BreakUpLargeNumbers or tostring
+        return formatNumber(current) .. " / " .. formatNumber(total)
+    end
+
+    local function AddItemReputationLine(tooltip, data)
+        if not (tooltip and tooltip.AddLine) then return end
+        local itemID = ResolveTooltipItemID(tooltip, data)
+        local db = rawget(_G, "fr0z3nUI_GameOptionsTabardDB")
+        local factionID = itemID and db and db.itemReputation and db.itemReputation[itemID]
+        if not factionID then return end
+
+        local reputation = C_Reputation
+        local faction = reputation and reputation.GetFactionDataByID and reputation.GetFactionDataByID(factionID)
+        local status
+        local isMajor = reputation and reputation.IsMajorFaction and reputation.IsMajorFaction(factionID)
+        local major = isMajor and C_MajorFactions and C_MajorFactions.GetMajorFactionData
+            and C_MajorFactions.GetMajorFactionData(factionID)
+        local friend = not isMajor and C_GossipInfo and C_GossipInfo.GetFriendshipReputation
+            and C_GossipInfo.GetFriendshipReputation(factionID)
+        local isFriend = friend and friend.friendshipFactionID == factionID
+        local atMaximum
+        if isMajor then
+            if C_MajorFactions and C_MajorFactions.HasMaximumRenown then
+                atMaximum = C_MajorFactions.HasMaximumRenown(factionID)
+            elseif major and type(major.renownLevel) == "number" and type(major.maxLevel) == "number" then
+                atMaximum = major.renownLevel >= major.maxLevel
+            end
+        elseif isFriend and friend then
+            atMaximum = friend.nextThreshold == nil
+        else
+            atMaximum = faction and type(faction.reaction) == "number" and faction.reaction >= 8
+        end
+
+        if atMaximum and reputation and reputation.IsFactionParagon and reputation.IsFactionParagon(factionID) then
+            if reputation.GetFactionParagonInfo then
+                local value, threshold, _, pending = reputation.GetFactionParagonInfo(factionID)
+                if type(value) == "number" and type(threshold) == "number" and threshold > 0 then
+                    status = "Paragon  " .. FormatReputationProgress(value % threshold, 0, threshold)
+                    if pending then status = status .. " (reward available)" end
+                end
+            end
+        elseif isMajor then
+            if major and type(major.renownLevel) == "number" then
+                status = "Renown " .. major.renownLevel
+                if not atMaximum then
+                    local progress = FormatReputationProgress(major.renownReputationEarned, 0, major.renownLevelThreshold)
+                    if progress then status = status .. "  " .. progress end
+                end
+            end
+        else
+            if isFriend and friend then
+                status = friend.reaction
+                local progress = FormatReputationProgress(friend.standing, friend.reactionThreshold, friend.nextThreshold)
+                if status and progress then status = status .. "  " .. progress end
+            elseif faction and type(faction.reaction) == "number" then
+                local token = "FACTION_STANDING_LABEL" .. faction.reaction
+                status = type(GetText) == "function" and GetText(token, UnitSex("player")) or _G[token]
+                local progress = FormatReputationProgress(faction.currentStanding, faction.currentReactionThreshold, faction.nextReactionThreshold)
+                if status and progress and faction.reaction < 8 then status = status .. "  " .. progress end
+            end
+        end
+
+        tooltip:AddLine("|cff00ccff[FGO]|r  " .. (status or "Reputation unavailable"), 1, 1, 1)
+    end
+
     local function ResolveMidnightFishingFromProfessionsList()
         if not (type(GetProfessions) == "function" and type(GetProfessionInfo) == "function") then
             return nil, nil
@@ -1750,6 +1822,7 @@ do
 
             if type(Enum.TooltipDataType.Item) == "number" then
                 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, AddMidnightFishingSkillLine)
+                TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, AddItemReputationLine)
             end
         end
     end

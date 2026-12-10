@@ -36,6 +36,11 @@ This tab is the “turn stuff on/off without hunting in Blizzard menus” page.
 - **Queue Accept** (cycles `ACC ON` → `ON` → `OFF`)
 	- When enabled, if a dungeon queue pops, **clicking the world** will accept.
 	- Clicking other UI elements should not accept.
+	- `Config` opens **Queue**, with sound/volume controls and a **Dungeon Queue Eye** mover independent of Queue Accept.
+	- Eye defaults: 40x40 holder, anchored to UIParent BOTTOMRIGHT at X -77 / Y 261, scale 1.3. Width/height accept 16-256, scale accepts 0.1-5, and X/Y accept signed numbers.
+	- Enable **Drag** to move the highlighted holder (also available while not queued). Release to save and update X/Y automatically. Disable Drag to lock the new position; FGO continues enforcing it through reloads, zoning and external repositioning.
+	- Eye settings default to **Account**. Click **Settings** for an independent **Character** copy; click again to return to the shared account settings.
+	- Closing the popout or entering combat disables dragging. Numeric/scope changes during combat are saved and applied after combat ends.
 - **Pet Popup Debug** (`ON ACC` / `OFF ACC`)
 	- Logs StaticPopup dialogs so you can identify what’s firing.
 - **Pet Battle** (`ON ACC` / `OFF ACC`)
@@ -88,6 +93,8 @@ This tab is the “turn stuff on/off without hunting in Blizzard menus” page.
 	- Prints a short reason when TooltipX hides/cleans a tooltip (throttled).
 
 Tip: if a TooltipX button shows `(disabled)`, enable **TooltipX Module** first.
+
+Item tooltips for the reputation commendations listed in `fUI_GOTabardDB.lua` show the current standing and progress without the faction name. Paragon progress includes a reward-available indicator. This display works independently of the Tabard and TooltipX toggles; add further item ID to faction ID mappings to the `itemReputation` table.
 
 ### Loot (LootIt: Clean Loot/Money Chat)
 This tab is where you make loot/money messages less spammy.
@@ -225,6 +232,12 @@ Typical use:
 1. Click the scope title to switch between **Guild** and **Character**.
 2. Enter your **Tax %**.
 3. Use the rest of the panel to track what is due/paid and to pay via supported bank options.
+
+Guild-bank deposits reduce the owed balance and print success only after the matching player-money debit. If no gold leaves your bags within 3 seconds, Tax automatically retries once for that bank visit. If the retry is also unconfirmed, it prints the normal deposit line with `(no confirmed deposit)` and leaves the debt unchanged; reopen the guild bank or use **Pay Now** to retry. Auto-pay waits 1.5 seconds when the guild bank opens right after a mailbox or merchant window, because the server can ignore an earlier request. Closing the bank cancels deposits that have not yet been sent.
+
+Tax **Debug** is account-wide: toggling it on any character applies to all characters, regardless of Tax scope. The first loaded character's previous setting is preserved when migrating.
+
+With Tax **Debug** enabled, `Guild bank pay:` messages show whether auto-pay was scheduled, why it was skipped, the owed/gold-limit calculations in copper, and whether a deposit was sent and confirmed. These diagnostics are shown even with Quiet enabled.
 
 ### Tabard
 Tabard helper UI.

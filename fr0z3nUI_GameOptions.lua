@@ -981,6 +981,10 @@ InitSV = function()
         AutoGossip_Settings.autoAcceptTalkUpConfirmAcc = false
     end
 
+    if ns.SwitchesQA and ns.SwitchesQA.InitQueueEyeSettings then
+        ns.SwitchesQA.InitQueueEyeSettings(AutoGossip_Settings, AutoGossip_CharSettings)
+    end
+
     -- Queue accept overlay:
     -- - Queue (account default): AutoGossip_Settings.queueAcceptAcc (boolean)
     -- - Enable (per-character override): AutoGossip_CharSettings.queueAcceptEnabledOverride (boolean|nil)

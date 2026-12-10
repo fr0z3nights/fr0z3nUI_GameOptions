@@ -21,6 +21,29 @@ DB.tabardGroup = DB.tabardGroup or {}
 DB.raidFaction = DB.raidFaction or {}
 DB.maps = DB.maps or {}
 
+-- Reputation consumables: itemID -> factionID.
+DB.itemReputation = {
+--	Battle for Azeroth
+	[238826] = 2415, -- Rajani
+	[238827] = 2417, -- Uldum Accord
+	[238823] = 2391, -- Rustbolt Resistance
+	[238822] = 2163, -- Tortollan Seekers
+	[238821] = 2164, -- Champions of Azeroth
+	[238809] = 2400, -- Waveblade Ankoan
+	[238806] = 2159, -- 7th Legion
+	[238805] = 2162, -- Storm's Wake
+	[238804] = 2160, -- Proudmoore Admiralty
+	[238803] = 2161, -- Order of Embers
+--	Shadowlands
+	[254775] = 2478, -- The Enlightened
+	[254771] = 2470, -- Death's Advance
+	[254760] = 2407, -- The Ascended (Kyrian)
+	[254759] = 2410, -- The Undying Army (Necrolord)
+	[254758] = 2465, -- The Wild Hunt (Night Fae)
+	[254746] = 2413, -- Court of Harvesters (Venthyr)
+
+}
+
 -- Minimal maps table ("just enough" classifier).
 -- You can expand this later if you want finer-grained selection.
 DB.maps = {

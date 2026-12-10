@@ -216,7 +216,7 @@ function ns.SwitchesUI_Build(frame, panel, helpers)
         end
         queueAcceptPopout = popout
 
-        popout:SetSize(360, 140)
+        popout:SetSize(360, 332)
         popout:ClearAllPoints()
         popout:SetPoint("TOPLEFT", panel, "TOPRIGHT", 10, 0)
         if popout.SetFrameStrata then popout:SetFrameStrata("DIALOG") end
@@ -243,6 +243,7 @@ function ns.SwitchesUI_Build(frame, panel, helpers)
             end
         end)
         popout:SetScript("OnHide", function()
+            ns.SwitchesQA.SetQueueEyeDragEnabled(false)
             if UpdateQueueAcceptSegments then
                 UpdateQueueAcceptSegments()
             end
@@ -253,7 +254,7 @@ function ns.SwitchesUI_Build(frame, panel, helpers)
 
         local title = popout:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         title:SetPoint("TOPLEFT", popout, "TOPLEFT", 12, -10)
-        title:SetText("Queue Accept")
+        title:SetText("Queue")
         title:SetTextColor(1, 0.82, 0, 1)
 
         local hint = popout:CreateFontString(nil, "OVERLAY", "GameFontDisable")
@@ -294,6 +295,52 @@ function ns.SwitchesUI_Build(frame, panel, helpers)
         lblSec:SetPoint("LEFT", ebEvery, "RIGHT", 6, 0)
         lblSec:SetText("sec")
 
+        local eyeTitle = popout:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        eyeTitle:SetPoint("TOPLEFT", row2, "BOTTOMLEFT", 0, -20)
+        eyeTitle:SetText("Dungeon Queue Eye")
+
+        local btnEyeScope = CreateFrame("Button", nil, popout, "UIPanelButtonTemplate")
+        btnEyeScope:SetSize(150, BTN_H)
+        btnEyeScope:SetPoint("TOPLEFT", eyeTitle, "BOTTOMLEFT", 0, -8)
+
+        local btnEyeDrag = CreateFrame("Button", nil, popout, "UIPanelButtonTemplate")
+        btnEyeDrag:SetSize(162, BTN_H)
+        btnEyeDrag:SetPoint("LEFT", btnEyeScope, "RIGHT", 8, 0)
+
+        local eyeBoxes = {}
+        local fields = {
+            { key = "x", label = "X", x = 12, y = -214 },
+            { key = "y", label = "Y", x = 172, y = -214 },
+            { key = "width", label = "Width", x = 12, y = -246 },
+            { key = "height", label = "Height", x = 172, y = -246 },
+            { key = "scale", label = "Scale", x = 12, y = -278 },
+        }
+        for _, field in ipairs(fields) do
+            local key = field.key
+            local label = popout:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            label:SetPoint("TOPLEFT", popout, "TOPLEFT", field.x, field.y)
+            label:SetText(field.label)
+            local box = MakeNumericBox(popout, 80, BTN_H)
+            box:SetNumeric(false)
+            box:SetPoint("LEFT", label, "LEFT", 60, 0)
+            eyeBoxes[key] = box
+            local function SaveEyeValue()
+                ns.SwitchesQA.SetQueueEyeValue(key, box:GetText())
+            end
+            box:SetScript("OnEnterPressed", function(self)
+                self:ClearFocus()
+            end)
+            box:SetScript("OnEditFocusLost", SaveEyeValue)
+            box:SetScript("OnEscapePressed", function(self)
+                local cfg = ns.SwitchesQA.GetQueueEyeSettings()
+                self:SetText(tostring(cfg[key]))
+                self:ClearFocus()
+            end)
+        end
+        local eyeHint = popout:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        eyeHint:SetPoint("BOTTOMLEFT", popout, "BOTTOMLEFT", 12, 12)
+        eyeHint:SetText("BOTTOMRIGHT anchor. Drag to move and save automatically.")
+
         local function UpdateQueueAcceptPopout()
             InitSV()
             local boost = (AutoGossip_Settings and AutoGossip_Settings.queueAcceptBoostVolumeAcc) and true or false
@@ -309,7 +356,32 @@ function ns.SwitchesUI_Build(frame, panel, helpers)
             if ebEvery and ebEvery.SetText then
                 ebEvery:SetText(tostring(every))
             end
+            local cfg = ns.SwitchesQA.GetQueueEyeSettings()
+            btnEyeScope:SetText(AutoGossip_CharSettings.queueEye and "Settings: Character" or "Settings: Account")
+            SetGreenGrey(btnEyeDrag, ns.SwitchesQA.IsQueueEyeDragEnabled() and "Drag: Enabled" or "Drag: Disabled",
+                ns.SwitchesQA.IsQueueEyeDragEnabled())
+            for key, box in pairs(eyeBoxes) do
+                if not box:HasFocus() then box:SetText(tostring(cfg[key])) end
+            end
         end
+
+        ns.SwitchesQA.OnQueueEyeChanged = UpdateQueueAcceptPopout
+        btnEyeScope:SetScript("OnClick", function()
+            ns.SwitchesQA.SetQueueEyeCharacterOverride(not AutoGossip_CharSettings.queueEye)
+        end)
+        btnEyeScope:SetScript("OnEnter", function()
+            if GameTooltip then
+                GameTooltip:SetOwner(btnEyeScope, "ANCHOR_RIGHT")
+                GameTooltip:SetText("Queue Eye Settings")
+                GameTooltip:AddLine("Account: shared position, size and scale.", 1, 1, 1, true)
+                GameTooltip:AddLine("Click to use a character copy. Click again to inherit the account settings.", 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+        end)
+        btnEyeScope:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        btnEyeDrag:SetScript("OnClick", function()
+            ns.SwitchesQA.SetQueueEyeDragEnabled(not ns.SwitchesQA.IsQueueEyeDragEnabled())
+        end)
 
         btnBoost:SetScript("OnClick", function()
             InitSV()
@@ -470,7 +542,7 @@ function ns.SwitchesUI_Build(frame, panel, helpers)
         if GameTooltip then
             GameTooltip:SetOwner(segQueueAcceptConfig, "ANCHOR_RIGHT")
             GameTooltip:SetText("Config")
-            GameTooltip:AddLine("Open Queue Accept sound/volume configuration.", 1, 1, 1, true)
+            GameTooltip:AddLine("Open queue sound/volume and dungeon queue eye configuration.", 1, 1, 1, true)
             GameTooltip:Show()
         end
     end)

@@ -1252,7 +1252,7 @@ do
       SetToggleText(warbankXSBtn, "XS", (type(viewCfg) == "table") and (viewCfg.warBankXS == true))
       SetToggleText(guildXSBtn, "XS", (type(viewCfg) == "table") and (viewCfg.guildBankXS == true))
       SetToggleText(wowTokenBtn, "WoW Token", (type(viewCfg) == "table") and (viewCfg.excessMinUseToken == true))
-      SetToggleText(debugBtn, "Debug", (ct and ct.debug == true))
+      SetToggleText(debugBtn, "Debug", (db.tax.debug == true))
       do
         local t = db.tax
         t.ldbDisplay = (type(t.ldbDisplay) == "table") and t.ldbDisplay or {}
@@ -1975,10 +1975,10 @@ do
 
     debugBtn:SetScript("OnClick", function()
       EnsureDB()
-      local cdb = (env.GetCharDB and env.GetCharDB()) or (LI and type(LI.GetCharDB) == "function" and LI.GetCharDB()) or (_G and rawget(_G, "fr0z3nUI_LootItCharDB"))
-      if type(cdb) ~= "table" then return end
-      cdb.tax = (type(cdb.tax) == "table") and cdb.tax or {}
-      cdb.tax.debug = not (cdb.tax.debug == true)
+      local db = GetDB()
+      if type(db) ~= "table" then return end
+      db.tax = (type(db.tax) == "table") and db.tax or {}
+      db.tax.debug = not (db.tax.debug == true)
       Refresh()
     end)
 

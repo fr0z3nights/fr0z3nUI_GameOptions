@@ -49,6 +49,215 @@ local function ClampNumber(v, minV, maxV)
     return v
 end
 
+local eyeFields = {
+    width = { default = 40, min = 16, max = 256 },
+    height = { default = 40, min = 16, max = 256 },
+    x = { default = -77 },
+    y = { default = 261 },
+    scale = { default = 1.3, min = 0.1, max = 5 },
+}
+local eyeHolder, eyeMover, hookedEye
+local eyeApplying, eyeDragging, eyeDragEnabled = false, false, false
+local eyeDragX, eyeDragY
+
+local function NormalizeEyeSettings(settings)
+    for key, rule in pairs(eyeFields) do
+        local value = tonumber(settings[key])
+        if not value or value ~= value or value == math.huge or value == -math.huge then
+            value = rule.default
+        end
+        settings[key] = ClampNumber(value, rule.min, rule.max)
+    end
+end
+
+function QA.InitQueueEyeSettings(acc, char)
+    if type(acc.queueEye) ~= "table" then acc.queueEye = {} end
+    NormalizeEyeSettings(acc.queueEye)
+    if type(char.queueEye) == "table" then
+        NormalizeEyeSettings(char.queueEye)
+    else
+        char.queueEye = nil
+    end
+end
+
+function QA.GetQueueEyeSettings()
+    InitSV()
+    return AutoGossip_CharSettings.queueEye or AutoGossip_Settings.queueEye
+end
+
+local function EyeMessage(message)
+    print("|cff00ccff[FGO]|r " .. message)
+end
+
+local function RefreshEyeControls()
+    if QA.OnQueueEyeChanged then QA.OnQueueEyeChanged() end
+end
+
+local function PositionEyeFrame(frame, x, y)
+    local point, relativeTo, relativePoint, oldX, oldY = frame:GetPoint(1)
+    if frame:GetNumPoints() ~= 1 or point ~= "BOTTOMRIGHT" or relativeTo ~= UIParent
+        or relativePoint ~= "BOTTOMRIGHT" or oldX ~= x or oldY ~= y then
+        frame:ClearAllPoints()
+        frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", x, y)
+    end
+end
+
+function QA.ApplyQueueEye()
+    if eyeApplying or (InCombatLockdown and InCombatLockdown()) then return end
+    if not eyeHolder then return end
+    local cfg = QA.GetQueueEyeSettings()
+    eyeApplying = true
+    eyeHolder:SetSize(cfg.width, cfg.height)
+    PositionEyeFrame(eyeHolder, eyeDragX or cfg.x, eyeDragY or cfg.y)
+    if not eyeDragging then
+        eyeMover:SetSize(cfg.width, cfg.height)
+        PositionEyeFrame(eyeMover, cfg.x, cfg.y)
+    end
+
+    local eye = QueueStatusButton
+    if eye then
+        if hookedEye ~= eye then
+            hookedEye = eye
+            hooksecurefunc(eye, "SetPoint", QA.ApplyQueueEye)
+            hooksecurefunc(eye, "ClearAllPoints", QA.ApplyQueueEye)
+            hooksecurefunc(eye, "SetParent", QA.ApplyQueueEye)
+            hooksecurefunc(eye, "SetScale", QA.ApplyQueueEye)
+        end
+        if eye:GetParent() ~= eyeHolder then eye:SetParent(eyeHolder) end
+        if eye:GetScale() ~= cfg.scale then eye:SetScale(cfg.scale) end
+        local point, relativeTo, relativePoint, x, y = eye:GetPoint(1)
+        if eye:GetNumPoints() ~= 1 or point ~= "CENTER" or relativeTo ~= eyeHolder
+            or relativePoint ~= "CENTER" or x ~= 0 or y ~= 0 then
+            eye:ClearAllPoints()
+            eye:SetPoint("CENTER", eyeHolder, "CENTER", 0, 0)
+        end
+    end
+    eyeApplying = false
+end
+
+local function ReadEyeDragPosition()
+    -- Both frames use UIParent units, regardless of the eye's own scale.
+    eyeDragX = eyeMover:GetRight() - UIParent:GetRight()
+    eyeDragY = eyeMover:GetBottom() - UIParent:GetBottom()
+end
+
+local function FinishEyeDrag()
+    if not eyeDragging then return end
+    eyeMover:StopMovingOrSizing()
+    ReadEyeDragPosition()
+    local cfg = QA.GetQueueEyeSettings()
+    cfg.x = math.floor(eyeDragX * 100 + 0.5) / 100
+    cfg.y = math.floor(eyeDragY * 100 + 0.5) / 100
+    eyeDragging = false
+    eyeDragX, eyeDragY = nil, nil
+    QA.ApplyQueueEye()
+    RefreshEyeControls()
+end
+
+function QA.IsQueueEyeDragEnabled()
+    return eyeDragEnabled
+end
+
+function QA.SetQueueEyeDragEnabled(enabled)
+    if enabled and InCombatLockdown and InCombatLockdown() then
+        EyeMessage("Queue eye dragging is unavailable during combat.")
+        return
+    end
+    FinishEyeDrag()
+    eyeDragEnabled = enabled and true or false
+    if eyeMover then eyeMover:SetShown(eyeDragEnabled) end
+    RefreshEyeControls()
+end
+
+function QA.SetQueueEyeCharacterOverride(enabled)
+    FinishEyeDrag()
+    local cfg = QA.GetQueueEyeSettings()
+    if enabled then
+        local copy = {}
+        for key in pairs(eyeFields) do copy[key] = cfg[key] end
+        AutoGossip_CharSettings.queueEye = copy
+    else
+        AutoGossip_CharSettings.queueEye = nil
+    end
+    QA.ApplyQueueEye()
+    if InCombatLockdown and InCombatLockdown() then
+        EyeMessage("Queue eye settings saved; placement will update after combat.")
+    end
+    RefreshEyeControls()
+end
+
+function QA.SetQueueEyeValue(key, value)
+    local rule = eyeFields[key]
+    value = tonumber(value)
+    if not rule or not value or value ~= value or value == math.huge or value == -math.huge
+        or (rule.min and value < rule.min) or (rule.max and value > rule.max) then
+        EyeMessage("Invalid queue eye value. Width/height: 16-256; scale: 0.1-5; offsets: signed numbers.")
+        RefreshEyeControls()
+        return
+    end
+    FinishEyeDrag()
+    QA.GetQueueEyeSettings()[key] = value
+    QA.ApplyQueueEye()
+    if InCombatLockdown and InCombatLockdown() then
+        EyeMessage("Queue eye settings saved; placement will update after combat.")
+    end
+    RefreshEyeControls()
+end
+
+local function EnsureQueueEye()
+    if eyeHolder then return end
+    eyeHolder = CreateFrame("Frame", "FGO_QueueEyeHolder", UIParent)
+    eyeHolder:EnableMouse(false)
+
+    -- A separate overlay can be hidden/locked in combat without hiding the eye.
+    eyeMover = CreateFrame("Frame", "FGO_QueueEyeMover", UIParent, "BackdropTemplate")
+    eyeMover:SetFrameStrata("DIALOG")
+    eyeMover:SetMovable(true)
+    eyeMover:SetClampedToScreen(true)
+    eyeMover:EnableMouse(true)
+    eyeMover:RegisterForDrag("LeftButton")
+    eyeMover:SetBackdrop({
+        bgFile = "Interface/Tooltips/UI-Tooltip-Background",
+        edgeFile = "Interface/Tooltips/UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 12,
+    })
+    eyeMover:SetBackdropColor(0, 0.6, 1, 0.4)
+    eyeMover:SetBackdropBorderColor(0, 0.8, 1, 1)
+    local label = eyeMover:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    label:SetPoint("BOTTOM", eyeMover, "TOP", 0, 4)
+    label:SetText("Queue Eye - Drag")
+    eyeMover:SetScript("OnDragStart", function(self)
+        if not eyeDragEnabled or (InCombatLockdown and InCombatLockdown()) then return end
+        eyeDragging = true
+        self:StartMoving()
+    end)
+    eyeMover:SetScript("OnDragStop", FinishEyeDrag)
+    eyeMover:SetScript("OnUpdate", function()
+        if not eyeDragging then return end
+        ReadEyeDragPosition()
+        QA.ApplyQueueEye()
+    end)
+    eyeMover:Hide()
+end
+
+local eyeEvents = CreateFrame("Frame")
+eyeEvents:RegisterEvent("PLAYER_LOGIN")
+eyeEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
+eyeEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
+eyeEvents:RegisterEvent("ADDON_LOADED")
+eyeEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
+eyeEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+eyeEvents:SetScript("OnEvent", function(_, event)
+    if not ns._InitSV or (IsLoggedIn and not IsLoggedIn()) then return end
+    if event == "PLAYER_REGEN_DISABLED" then
+        QA.SetQueueEyeDragEnabled(false)
+        return
+    end
+    if InCombatLockdown and InCombatLockdown() then return end
+    EnsureQueueEye()
+    QA.ApplyQueueEye()
+end)
+
 local function GetAccEnabled()
     return AutoGossip_Settings and AutoGossip_Settings.queueAcceptAcc == true
 end

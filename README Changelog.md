@@ -9,6 +9,52 @@ Format: 	 (TOC `## Version`)
 
 Discipline: bump TOC `## Version` on every behavior/UI change (sanity check stays meaningful).
 
+## 2026.12.10
+# 01
+- Files: `fUI_GOSwitchQueue.lua`, `fUI_GOSwitchUI.lua`, `fr0z3nUI_GameOptions.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Switch: rename the Queue Accept popout to Queue and extend it with a dungeon queue eye mover. Defaults: 40x40 holder, BOTTOMRIGHT (-77, 261), scale 1.3. Edit position/size/scale or enable drag to move and save automatically; disabling drag keeps the saved placement enforced.
+- Queue eye settings default to account-wide, with an optional character copy. Closing the popout or entering combat locks dragging; placement changes made during combat apply afterward.
+
+## 2026.12.09
+# 04
+- Files: `fUI_GOSwitch.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Switch: add a second space between Paragon and its progress in item tooltips.
+
+# 03
+- Files: `fUI_GOSwitch.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Switch: reputation item tooltips now show only the standing and progress after `[FGO]`, without the faction name.
+
+# 02
+- Files: `fUI_GOSwitch.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Switch: reputation item tooltips now show Paragon only after reaching maximum standing, renown, or friendship rank; below that they show the current reputation and progress.
+
+# 01
+- Files: `fUI_GOSwitch.lua`, `fUI_GOTabardDB.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Switch: item tooltips now show faction standing and progress for the ten listed Battle for Azeroth reputation commendations. Supports standard, renown, friendship, and paragon reputation data; item-to-faction mappings are in the Tabard DB.
+
+## 2026.12.07
+# 04
+- Files: `fr0z3nUI_Tax/fr0z3nUI_Tax.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Tax: fix guild-bank auto-pay being ignored when the guild bank opens straight after a mailbox or merchant window. Auto-pay now waits 1.5s if another interaction is open or closed within the last 1.5s. An unconfirmed deposit with no gold debit is also retried once per bank visit before the `(no confirmed deposit)` line prints. A late debit from the first request is still recorded as a manual deposit, so owed stays correct.
+
+# 03
+- Files: `fr0z3nUI_Tax/fr0z3nUI_Tax.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Tax: Unconfirmed guild-bank deposits now use the normal compact owed display with `0` paid and an explicit `(no confirmed deposit)` suffix; owed balances remain unchanged.
+
+# 02
+- Files: `fr0z3nUI_Tax/fr0z3nUI_Tax.lua`, `fr0z3nUI_Tax/fr0z3nUI_TaxUI.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Tax: Debug is now account-wide. The button and all Tax debug checks use the shared account setting, initialized from the first loaded character's previous Debug value. Later characters' legacy values cannot override the shared setting.
+
+# 01
+- Files: `fr0z3nUI_Tax/fr0z3nUI_Tax.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Tax: Debug now traces guild-bank auto-pay scheduling, silent skip reasons, frame readiness, scope, owed/gold-limit calculations, request submission, and money-debit confirmation. These diagnostics remain visible with Quiet enabled, like the existing guild-bank interaction messages. Payment behavior is unchanged.
+
+## 2026.12.06
+# 01
+- Files: `fr0z3nUI_Tax/fr0z3nUI_Tax.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Tax: guild-bank deposits now wait for the matching player-money debit before reducing owed balances or reporting success. Unconfirmed requests time out after 3 seconds with an explicit message and retain the debt; overlapping requests are blocked and delayed deposits are cancelled on close.
+- Tax: classic guild-bank reopen events now use Tax's own state instead of a potentially stale InteractionManager flag. Both opening paths share session-guarded scheduling so callbacks from a previous visit cannot deposit on a later one.
+
 ## 2026.11.12
 # 08
 - Files: `fUI_GOTradeBank.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
