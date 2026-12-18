@@ -55,6 +55,9 @@ This tab is the “turn stuff on/off without hunting in Blizzard menus” page.
 	- `Mount Up` = account master toggle (`ON ACC` / `OFF ACC`).
 	- `Enable` = enables/disables Mount Up on this character.
 	- `Config` = opens Mount Up options.
+	- Preferred scope defaults to Faction. Existing characters switch to Faction once when the updated addon loads; later scope changes are remembered per character. Existing mount selections are retained.
+	- Config preferred mount rows use the selected scope: left-click a row while mounted to select that mount; right-click to clear it. `Party (Outside)` applies in a party, but not a raid or instance. `Repair` takes priority when total equipped durability divided by total maximum durability is below its scoped percentage (default `75`); `0` disables this condition. Set an appropriate repair mount explicitly.
+	- If an override is unset or unusable, Mount Up tries the next applicable selection, then its usual Flying/Ground/Aquatic preference. The Ground toggle still blocks flying overrides.
 	- Config `Login` (account-wide, default on) starts Mount Up off at login, then enables it after the adjacent delay in seconds (default `120`; `0` enables immediately). Delay edits apply at the next login; switching `Login` off cancels a pending enable.
 	- While the login delay is pending, the floating Mount Up button shows the remaining seconds above its text without changing the button's saved position. The countdown disappears when the delay finishes, Login is switched off, or Mount Up is enabled early through the floating button, settings, or commands.
 - **Pet Walk | Enable | Config**

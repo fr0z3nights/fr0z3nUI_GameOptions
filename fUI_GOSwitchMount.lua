@@ -139,6 +139,9 @@ local function NormalizePreferredSituation(situation)
     if situation == "aquatic" or situation == "water" then
         return "aquatic"
     end
+    if situation == "party" or situation == "repair" then
+        return situation
+    end
     return "ground"
 end
 
@@ -149,7 +152,7 @@ local function NormalizePreferredProfileScope(scope)
     if scope == "class" then return "class" end
     if scope == "race" then return "race" end
     if scope == "char" or scope == "character" then return "character" end
-    return "character"
+    return "faction"
 end
 
 local function GetLegacyPreferredMountID(situation)
@@ -161,15 +164,17 @@ local function GetLegacyPreferredMountID(situation)
         k = "mountUpPreferredMountIDFlyingAcc"
     elseif situation == "aquatic" then
         k = "mountUpPreferredMountIDAquaticAcc"
-    else
+    elseif situation == "ground" then
         k = "mountUpPreferredMountIDGroundAcc"
+    else
+        return 0
     end
     return tonumber(AutoGossip_Settings and AutoGossip_Settings[k]) or 0
 end
 
 local function GetCurrentPreferredProfileScope()
     InitSV()
-    local s = (AutoGossip_CharSettings and AutoGossip_CharSettings.mountUpPreferredScope) or "character"
+    local s = (AutoGossip_CharSettings and AutoGossip_CharSettings.mountUpPreferredScope) or "faction"
     return NormalizePreferredProfileScope(s)
 end
 
@@ -599,6 +604,26 @@ local function GetCurrentPreferredScopeKey(profileScope)
         return GetCurrentRaceKey()
     end
     return nil
+end
+
+local function GetRepairThresholdStore(profileScope)
+    if profileScope == "character" then
+        return EnsureCharPreferredMountStore()
+    end
+    local store = EnsureAccPreferredMountStore()
+    local key = GetCurrentPreferredScopeKey(profileScope)
+    if not (store and key) then return nil end
+    local bucket = store[profileScope]
+    bucket[key] = (type(bucket[key]) == "table") and bucket[key] or {}
+    return bucket[key]
+end
+
+local function GetRepairThreshold()
+    InitSV()
+    local store = GetRepairThresholdStore(GetCurrentPreferredProfileScope())
+    local threshold = store and tonumber(store.repairThreshold)
+    if not threshold or threshold < 0 or threshold > 100 then return 75 end
+    return threshold
 end
 
 local function EnsureAccFloatPosStore(ui)
@@ -1190,6 +1215,19 @@ local function GetMountUsabilityReason(mountID)
     return true, nil
 end
 
+local function IsDurabilityBelowRepairThreshold()
+    if type(GetInventoryItemDurability) ~= "function" then return false end
+    local current, maximum = 0, 0
+    for slot = 1, 19 do
+        local value, maxValue = GetInventoryItemDurability(slot)
+        if type(value) == "number" and type(maxValue) == "number" and maxValue > 0 then
+            current = current + value
+            maximum = maximum + maxValue
+        end
+    end
+    return maximum > 0 and current * 100 < maximum * GetRepairThreshold()
+end
+
 local function PickMount()
     if not (C_MountJournal and C_MountJournal.GetMountIDs and C_MountJournal.GetMountInfoByID and C_MountJournal.GetMountInfoExtraByID) then
         return nil
@@ -1198,6 +1236,29 @@ local function PickMount()
     InitSV()
 
     local forceGround = IsForceGroundEnabled()
+
+    local function PickOverride(situation)
+        local mountID = GetActivePreferredMountIDForSituation(situation)
+        if mountID <= 0 or not IsMountUsable(mountID) then return nil end
+        if forceGround then
+            local ok, _, _, _, _, mountTypeID = pcall(C_MountJournal.GetMountInfoExtraByID, mountID)
+            local named = ok and GetNamedMountType(mountTypeID) or "other"
+            if named ~= "ground" and named ~= "aquatic" then return nil end
+        end
+        return mountID
+    end
+
+    if GetActivePreferredMountIDForSituation("repair") > 0 and IsDurabilityBelowRepairThreshold() then
+        local repair = PickOverride("repair")
+        if repair then return repair end
+    end
+    if type(IsInGroup) == "function" and IsInGroup()
+        and type(IsInRaid) == "function" and not IsInRaid()
+        and type(IsInInstance) == "function" and not IsInInstance()
+    then
+        local party = PickOverride("party")
+        if party then return party end
+    end
 
     local function PickForDesired(desired)
         local function IsNamedTypeAllowed(named)
@@ -2036,7 +2097,7 @@ local function EnsureConfigPopup()
     end
 
     local p = CreateFrame("Frame", "FGO_MountUpConfigPopup", UIParent, "BackdropTemplate")
-    p:SetSize(420, 260)
+    p:SetSize(420, 320)
     do
         local main = _G and rawget(_G, "AutoGameOptions")
         if main and main.IsShown and main:IsShown() then
@@ -2429,25 +2490,27 @@ local function EnsureConfigPopup()
         if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
     end)
 
-    -- Three fixed situation rows: Flying / Ground / Aquatic (values follow the selected preferred scope)
+    -- Situation rows follow the selected preferred scope.
     local ROW_GAP_Y = 8
-    local SCOPE_W = 60
-    local LABEL_GAP_X = 0
+    local SCOPE_W = 97.2
+    local DISPLAY_OFFSET_X = SCOPE_W + 34 + 20
 
     local rowsHost = CreateFrame("Frame", nil, p)
     do
-        local rowsH = (BTN_H * 3) + (ROW_GAP_Y * 2)
+        local rowsH = (BTN_H * 5) + (ROW_GAP_Y * 4)
         rowsHost:SetSize((p.GetWidth and p:GetWidth()) or 360, rowsH)
-        -- Keep rows clickable even if header elements overlap (Flying row is closest).
+        -- Keep rows clickable even if header elements overlap.
         if p.GetFrameLevel and rowsHost.SetFrameLevel then
             rowsHost:SetFrameLevel((p:GetFrameLevel() or 0) + 30)
         end
-        -- Move down slightly to make room for the scope target label under the scope button.
-        rowsHost:SetPoint("CENTER", p, "CENTER", 0, -8)
+        rowsHost:SetPoint("TOP", p, "TOP", 0, -97)
     end
 
     local function CreateScopeRow(scope, label, anchorTo)
         local btn = CreateTextToggleButton(rowsHost, SCOPE_W, BTN_H)
+        btn._fs:ClearAllPoints()
+        btn._fs:SetPoint("LEFT", btn, "LEFT", 4, 0)
+        btn._fs:SetJustifyH("LEFT")
         if anchorTo then
             btn:SetPoint("TOPLEFT", anchorTo, "BOTTOMLEFT", 0, -ROW_GAP_Y)
         else
@@ -2473,13 +2536,16 @@ local function EnsureConfigPopup()
         btn._dbgScope = scope
 
         local box = CreateBorderlessHoverLabelBox(rowsHost, BTN_H)
-        box:SetPoint("LEFT", btn, "RIGHT", LABEL_GAP_X, 0)
+        box:SetPoint("LEFT", btn, "LEFT", DISPLAY_OFFSET_X, 0)
         box:SetPoint("RIGHT", rowsHost, "RIGHT", -12, 0)
 
         return btn, box
     end
 
-    local btnFlying, boxFlying = CreateScopeRow("flying", "Flying", nil)
+    local btnRepair, boxRepair = CreateScopeRow("repair", "Repair", nil)
+    local btnParty, boxParty = CreateScopeRow("party", "Party (Outside)", btnRepair)
+
+    local btnFlying, boxFlying = CreateScopeRow("flying", "Flying", btnParty)
     p.btnFlying = btnFlying
     p.boxFlying = boxFlying
 
@@ -2490,6 +2556,18 @@ local function EnsureConfigPopup()
     local btnAquatic, boxAquatic = CreateScopeRow("aquatic", "Aquatic", btnGround)
     p.btnAquatic = btnAquatic
     p.boxAquatic = boxAquatic
+
+    local repairThresholdBox = MakeBorderlessHoverBox(rowsHost, 34, BTN_H)
+    repairThresholdBox:SetPoint("LEFT", btnRepair, "RIGHT", 0, 0)
+    local repairPercent = rowsHost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    repairPercent:SetPoint("LEFT", repairThresholdBox, "RIGHT", 0, 0)
+    repairPercent:SetText("%")
+    for _, text in ipairs({ repairThresholdBox.eb, repairPercent }) do
+        local fontPath, fontSize, fontFlags = text:GetFont()
+        if fontPath and fontSize then
+            text:SetFont(fontPath, fontSize + 2, fontFlags)
+        end
+    end
 
     local delayLabel = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     delayLabel:SetJustifyH("LEFT")
@@ -2676,6 +2754,8 @@ local function EnsureConfigPopup()
         DumpBtn(btnFlying, "FlyingBtn")
         DumpBtn(btnGround, "GroundBtn")
         DumpBtn(btnAquatic, "AquaticBtn")
+        DumpBtn(btnParty, "PartyBtn")
+        DumpBtn(btnRepair, "RepairBtn")
 
         if type(GetMouseFocus) == "function" then
             local f = GetMouseFocus()
@@ -2769,7 +2849,7 @@ local function EnsureConfigPopup()
             if hasPreferred then
                 preferredOk, preferredReason = GetMountUsabilityReason(preferredID)
                 if not preferredOk then
-                    preferredReason = "Preferred mount is currently not usable for this character.\nReason: " .. tostring(preferredReason or "Unknown") .. "\n\nMount Up will fall back to Random/Favorite until this clears."
+                    preferredReason = "Preferred mount is currently not usable for this character.\nReason: " .. tostring(preferredReason or "Unknown") .. "\n\nMount Up will use another eligible mount until this clears."
                 end
             end
 
@@ -2799,7 +2879,7 @@ local function EnsureConfigPopup()
                         text = "(set)"
                     end
                 else
-                    text = "Random/Favorite"
+                    text = (scope == "party" or scope == "repair") and "Not set" or "Random/Favorite"
                 end
             end
 
@@ -2826,6 +2906,12 @@ local function EnsureConfigPopup()
         RefreshRow("flying", btnFlying, boxFlying, "Flying")
         RefreshRow("ground", btnGround, boxGround, "Ground")
         RefreshRow("aquatic", btnAquatic, boxAquatic, "Aquatic")
+        RefreshRow("party", btnParty, boxParty, "Party (Outside)")
+        RefreshRow("repair", btnRepair, boxRepair, "Repair")
+        repairThresholdBox.eb:EnableMouse(psUsable)
+        if not repairThresholdBox.eb:HasFocus() then
+            repairThresholdBox.eb:SetText(tostring(GetRepairThreshold()))
+        end
 
         local ui = rawget(_G, "AutoGame_UI") or rawget(_G, "AutoGossip_UI")
         local floatOn = (ui and ui.mountUpFloatEnabled) and true or false
@@ -2932,7 +3018,7 @@ local function EnsureConfigPopup()
         end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText("MU Debug")
-        GameTooltip:AddLine("Toggles click logging for the Flying/Ground/Aquatic buttons.", 1, 1, 1, true)
+        GameTooltip:AddLine("Toggles click logging for the preferred mount buttons.", 1, 1, 1, true)
         GameTooltip:Show()
     end)
     dbgBtn:SetScript("OnLeave", function()
@@ -3021,6 +3107,41 @@ local function EnsureConfigPopup()
         end
     end)
 
+    repairThresholdBox.eb:SetMaxLetters(3)
+    repairThresholdBox.eb:SetScript("OnEditFocusGained", function(self)
+        self:HighlightText()
+    end)
+    repairThresholdBox.eb:SetScript("OnEditFocusLost", function(self)
+        local threshold = tonumber(self:GetText())
+        if not threshold or threshold ~= math.floor(threshold) or threshold < 0 or threshold > 100 then
+            print("|cff00ccff[FGO]|r Repair threshold must be a whole percentage from 0 to 100.")
+        else
+            local store = GetRepairThresholdStore(GetCurrentPreferredProfileScope())
+            if store then
+                store.repairThreshold = threshold
+            else
+                print("|cff00ccff[FGO]|r Cannot set repair threshold: preferred scope has no target.")
+            end
+        end
+        RefreshFromSV()
+        MU.OnSettingsChanged()
+    end)
+    repairThresholdBox.eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    repairThresholdBox.eb:SetScript("OnEscapePressed", function(self)
+        self:SetText(tostring(GetRepairThreshold()))
+        self:ClearFocus()
+    end)
+    repairThresholdBox.eb:HookScript("OnEnter", function(self)
+        if not (GameTooltip and GameTooltip.SetOwner and GameTooltip.SetText) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Repair threshold")
+        GameTooltip:AddLine("Use the selected Repair mount when total equipped durability is below this percentage. Default: 75%.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    repairThresholdBox.eb:HookScript("OnLeave", function()
+        if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
+    end)
+
     InstallDelayToggle(
         reapBtn,
         "Reap",
@@ -3071,13 +3192,16 @@ local function EnsureConfigPopup()
         local mountID = GetMountedMountID()
         if type(mountID) ~= "number" or mountID <= 0 then
             DebugPrint("blocked: no mounted mountID")
+            if scope == "party" or scope == "repair" then
+                print("|cff00ccff[FGO]|r Mount up first to select a " .. (scope == "party" and "Party (Outside)" or "Repair") .. " mount.")
+            end
             return
         end
 
         DebugPrint("mounted mountID=" .. tostring(mountID))
 
         -- Prevent mis-setting a preferred slot with the wrong mount type.
-        if C_MountJournal and C_MountJournal.GetMountInfoExtraByID then
+        if scope ~= "party" and scope ~= "repair" and C_MountJournal and C_MountJournal.GetMountInfoExtraByID then
             local ok2, _, _, _, _, mountTypeID = pcall(C_MountJournal.GetMountInfoExtraByID, mountID)
             if ok2 then
                 local named = GetNamedMountType(mountTypeID)
@@ -3141,6 +3265,18 @@ local function EnsureConfigPopup()
         SetScopeFromClick("aquatic", mouseButton)
     end)
     InstallDebugMouseHooks(btnAquatic)
+
+    btnParty:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    btnParty:SetScript("OnClick", function(_, mouseButton)
+        SetScopeFromClick("party", mouseButton)
+    end)
+    InstallDebugMouseHooks(btnParty)
+
+    btnRepair:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    btnRepair:SetScript("OnClick", function(_, mouseButton)
+        SetScopeFromClick("repair", mouseButton)
+    end)
+    InstallDebugMouseHooks(btnRepair)
 
     splitOSDLock:RegisterForClicks("LeftButtonUp")
     splitOSDLock:SetScript("OnClick", function(self)

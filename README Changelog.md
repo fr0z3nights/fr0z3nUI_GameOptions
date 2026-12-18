@@ -9,6 +9,32 @@ Format: 	 (TOC `## Version`)
 
 Discipline: bump TOC `## Version` on every behavior/UI change (sanity check stays meaningful).
 
+## 2026.12.18
+# 01
+- Files: `fr0z3nUI_GameOptions.lua`, `fUI_GOSwitchMount.lua`, `fr0z3nUI_GameOptions.toc`, `README.md`, `README Changelog.md`
+- Mount Up: default preferred scope to Faction and switch existing characters to it once on addon load, preserving saved mounts and later scope changes.
+
+## 2026.12.17
+# 05
+- Files: `fUI_GOSwitchMount.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Mount Up: match the Repair percentage input and percent sign font size to the mount displays.
+
+# 04
+- Files: `fUI_GOSwitchMount.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Mount Up: move Repair and Party (Outside) above the other mount selections.
+
+# 03
+- Files: `fUI_GOSwitchMount.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Mount Up: shorten the Party button by 10%, match the other selection button widths, and move the Repair input alongside it.
+
+# 02
+- Files: `fUI_GOSwitchMount.lua`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`
+- Mount Up: align preferred mount display boxes and left-align the selection labels.
+
+# 01
+- Files: `fUI_GOSwitchMount.lua`, `fr0z3nUI_GameOptions.toc`, `README.md`, `README Changelog.md`
+- Mount Up: add scoped Party (Outside) and Repair mount preferences. Repair takes priority below the scoped average equipped durability threshold (default 75%); otherwise Party applies outside instances for non-raid parties.
+
 ## 2026.12.10
 # 01
 - Files: `fUI_GOSwitchQueue.lua`, `fUI_GOSwitchUI.lua`, `fr0z3nUI_GameOptions.lua`, `README.md`, `fr0z3nUI_GameOptions.toc`, `README Changelog.md`

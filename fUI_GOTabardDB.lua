@@ -23,7 +23,7 @@ DB.maps = DB.maps or {}
 
 -- Reputation consumables: itemID -> factionID.
 DB.itemReputation = {
---	Battle for Azeroth
+--	08	Battle for Azeroth
 	[238826] = 2415, -- Rajani
 	[238827] = 2417, -- Uldum Accord
 	[238823] = 2391, -- Rustbolt Resistance
@@ -34,13 +34,25 @@ DB.itemReputation = {
 	[238805] = 2162, -- Storm's Wake
 	[238804] = 2160, -- Proudmoore Admiralty
 	[238803] = 2161, -- Order of Embers
---	Shadowlands
+--	09	Shadowlands
 	[254775] = 2478, -- The Enlightened
 	[254771] = 2470, -- Death's Advance
 	[254760] = 2407, -- The Ascended (Kyrian)
 	[254759] = 2410, -- The Undying Army (Necrolord)
 	[254758] = 2465, -- The Wild Hunt (Night Fae)
 	[254746] = 2413, -- Court of Harvesters (Venthyr)
+--	10	Dragonflight
+	[258846] = 2574, -- Dream Wardens
+	[258845] = 2564, -- Loamm Niffen
+	[258844] = 2510, -- Valdrakken Accord
+	[258843] = 2511, -- Iskaara Tuskarr
+	[258842] = 2503, -- Maruuk Centaur
+	[258841] = 2507, -- Dragonscale Expedition
+
+
+
+
+
 
 }
 

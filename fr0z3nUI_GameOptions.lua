@@ -611,8 +611,11 @@ InitSV = function()
 
     -- Mount Up preferred scope (profile) for preferred mounts (per-character selection).
     -- Scopes: faction/guild/class/race are account-wide stores; character is per-character.
-    if type(AutoGossip_CharSettings.mountUpPreferredScope) ~= "string" then
-        AutoGossip_CharSettings.mountUpPreferredScope = "character"
+    if AutoGossip_CharSettings.mountUpFactionScopeDefaultMigrated ~= true then
+        AutoGossip_CharSettings.mountUpPreferredScope = "faction"
+        AutoGossip_CharSettings.mountUpFactionScopeDefaultMigrated = true
+    elseif type(AutoGossip_CharSettings.mountUpPreferredScope) ~= "string" then
+        AutoGossip_CharSettings.mountUpPreferredScope = "faction"
     end
     if type(AutoGossip_Settings.mountUpPreferredMountIDsScopes) ~= "table" then
         AutoGossip_Settings.mountUpPreferredMountIDsScopes = {}
